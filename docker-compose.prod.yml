@@ -1,0 +1,52 @@
+# Docker Compose for Production (Template)
+version: '3.8'
+
+services:
+  # 1. Orchestrator / API Gateway
+  aion-api:
+    image: aion-v3:latest
+    command: uvicorn src.api.main:app --host 0.0.0.0 --port 80
+    deploy:
+      replicas: 3
+    environment:
+      - DB_HOST=postgres
+      - REDIS_HOST=redis
+      - MILVUS_HOST=milvus
+    depends_on:
+      - postgres
+      - redis
+      - milvus
+
+  # 2. Rust Fetcher Workers
+  aion-crawler:
+    image: aion-v3:latest
+    command: ./rust_worker --threads 16
+    deploy:
+      replicas: 10  # Horizontal scaling
+    depends_on:
+      - redis
+
+  # 3. Data Persistence
+  postgres:
+    image: postgres:15
+    volumes:
+      - pg_data:/var/lib/postgresql/data
+
+  milvus:
+    image: milvusdb/milvus:v2.3
+    volumes:
+      - milvus_data:/var/lib/milvus
+
+  redis:
+    image: redis:7
+
+  minio:
+    image: minio/minio
+    command: server /data
+    volumes:
+      - minio_data:/data
+
+volumes:
+  pg_data:
+  milvus_data:
+  minio_data:

@@ -1,0 +1,13 @@
+profile_name: dev
+components:
+  fetcher:
+    type: python_simple  # Will be 'rust_native' later
+    concurrency: 5
+    base_url: http://localhost:8000
+  indexer:
+    type: memory_simple  # Will be 'faiss_sqlite' later
+  storage:
+    type: local_fs
+    path: ./data/dev
+  sim_web:
+    url: http://localhost:8000
