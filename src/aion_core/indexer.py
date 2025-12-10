@@ -14,7 +14,8 @@ class Indexer:
         os.makedirs(os.path.dirname(db_path), exist_ok=True)
 
         # Metadata Store (SQLite)
-        self.conn = sqlite3.connect(db_path)
+        # check_same_thread=False is needed for multi-threaded/async access in Dev
+        self.conn = sqlite3.connect(db_path, check_same_thread=False)
         self.cursor = self.conn.cursor()
         self.cursor.execute("""
             CREATE TABLE IF NOT EXISTS documents (
