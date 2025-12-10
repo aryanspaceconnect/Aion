@@ -2,7 +2,7 @@ import time
 import random
 import string
 from fastapi import FastAPI, Response, Request
-from fastapi.responses import HTMLResponse, PlainTextResponse
+from fastapi.responses import HTMLResponse, PlainTextResponse, FileResponse
 import uvicorn
 import asyncio
 
@@ -59,6 +59,7 @@ def get_page(page_id: int):
                 {links}
                 <li><a href="/">Back to Root</a></li>
             </ul>
+            <img src="/static/test.jpg" alt="A test image" />
             <div class="provenance">Canonical: http://localhost:8000/page/{page_id}</div>
         </body>
     </html>
@@ -108,6 +109,10 @@ def get_sitemap():
         xml += f'  <url><loc>http://localhost:8000/page/{i}</loc><changefreq>daily</changefreq></url>\n'
     xml += '</urlset>'
     return Response(content=xml, media_type="application/xml")
+
+@app.get("/static/test.jpg")
+def get_image():
+    return FileResponse("sim/static/test.jpg", media_type="image/jpeg")
 
 @app.get("/metrics")
 def get_metrics():

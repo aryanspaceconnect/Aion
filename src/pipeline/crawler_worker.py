@@ -4,6 +4,7 @@ import time
 import asyncio
 from src.aion_core.fetcher import Fetcher
 from src.aion_core.spam_detector import SpamDetector
+from src.aion_core.robots import RobotsVerifier
 from bs4 import BeautifulSoup
 from src.aion_core.document import Document
 
@@ -23,6 +24,7 @@ class CrawlerWorker(multiprocessing.Process):
         print(f"CrawlerWorker-{self.worker_id}: Starting...")
         self.fetcher = Fetcher(use_native=(self.config['components']['fetcher']['type'] == 'rust_native'))
         self.spam_detector = SpamDetector()
+        self.robots = RobotsVerifier(user_agent="AIONBot/3.0")
 
         # We can use asyncio here for concurrency *within* the worker if we want,
         # but for simplicity and robustness in this refactor, let's stick to a tight synchronous loop per worker
@@ -48,37 +50,68 @@ class CrawlerWorker(multiprocessing.Process):
         title = soup.title.string if soup.title else "No Title"
         text = soup.get_text()
         links = [a['href'] for a in soup.find_all('a', href=True)]
+        imgs = [img['src'] for img in soup.find_all('img', src=True)]
 
-        # Normalize links
+        # Normalize links and images
         abs_links = []
-        base_url = self.config['components']['sim_web']['url']
+        base_url = self.config['components']['sim_web'].get('url', 'http://localhost') # Fallback
+
+        # Use simple URL joining or logic. For Real Web, we need full resolution.
+        # But for SimWeb/Beginner, let's keep it simple or use urllib.parse.urljoin
+        from urllib.parse import urljoin
+
         for l in links:
-            if l.startswith('/'):
-                abs_links.append(base_url.rstrip('/') + l)
-            elif l.startswith('http'):
-                abs_links.append(l)
+            abs_links.append(urljoin(url, l))
+
+        abs_imgs = []
+        for i in imgs:
+            abs_imgs.append(urljoin(url, i))
 
         return Document(
             url=url,
             title=title,
             text=text,
-            links=abs_links
+            links=abs_links,
+            images=[{"url": i} for i in abs_imgs]
         )
 
     def process_url(self, url):
+        if not self.robots.can_fetch(url):
+            # print(f"Blocked by robots.txt: {url}")
+            return
+
         # print(f"CrawlerWorker-{self.worker_id}: Fetching {url}")
-        html = self.fetcher.fetch(url)
-        if html:
-            doc = self.parse(html, url)
+        try:
+            html = self.fetcher.fetch(url)
+            if html:
+                doc = self.parse(html, url)
 
-            # Spam Check
-            score = self.spam_detector.check(doc)
-            doc.meta['spam_score'] = score
+                # Fetch Images (if configured)
+                # In a real massive crawl, we might do this in a separate stage.
+                # For this "Real Web with Images" request, we do it here.
+                if self.config.get('crawl_images', False):
+                    import requests
+                    for img in doc.images[:5]: # Limit to 5 images per page to avoid death
+                        try:
+                            # Simple fetch for now.
+                            # WARNING: This slows down the crawler significantly.
+                            r = requests.get(img['url'], timeout=2)
+                            if r.status_code == 200:
+                                img['data'] = r.content
+                        except:
+                            pass
 
-            if score > 0.85:
-                # print(f"Spam discarded: {url}")
-                pass
-            else:
-                self.result_queue.put(doc)
-                if self.new_links_queue and doc.links:
-                    self.new_links_queue.put(doc.links)
+                # Spam Check
+                score = self.spam_detector.check(doc)
+                doc.meta['spam_score'] = score
+
+                if score > 0.85:
+                    # print(f"Spam discarded: {url}")
+                    pass
+                else:
+                    self.result_queue.put(doc)
+                    if self.new_links_queue and doc.links:
+                        self.new_links_queue.put(doc.links)
+        except Exception as e:
+            # print(f"CrawlerWorker Error on {url}: {e}")
+            pass

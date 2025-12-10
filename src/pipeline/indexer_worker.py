@@ -38,6 +38,15 @@ class IndexerWorker(multiprocessing.Process):
         # 1. Store Blob
         self.storage.save(doc.id, doc.text.encode())
 
+        # 1b. Store Images
+        if hasattr(doc, 'images'):
+            for i, img in enumerate(doc.images):
+                if 'data' in img and img['data']:
+                    # Simple naming strategy: doc_id_img_i.jpg
+                    # In prod, hash the content.
+                    img_name = f"{doc.id}_img_{i}.bin"
+                    self.storage.save(img_name, img['data'])
+
         # 2. Update Indices
         self.indexer.add_document(doc)
         self.documents_indexed += 1

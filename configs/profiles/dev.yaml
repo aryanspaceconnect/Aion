@@ -1,4 +1,5 @@
 profile_name: dev
+crawl_images: true
 components:
   fetcher:
     type: python_simple  # Will be 'rust_native' later

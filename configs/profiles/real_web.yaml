@@ -1,0 +1,13 @@
+profile_name: real_web
+crawl_images: true
+components:
+  fetcher:
+    type: rust_native
+    concurrency: 4
+  indexer:
+    type: faiss_sqlite
+  storage:
+    type: local_fs
+    path: ./data/real
+  sim_web:
+    url: https://en.wikipedia.org/wiki/Main_Page

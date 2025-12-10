@@ -10,6 +10,7 @@ class Document(BaseModel):
     title: str
     text: str
     links: List[str] = []
+    images: List[Dict] = []  # List of {url: str, data: bytes (optional), path: str}
     meta: Dict = {}
     timestamp: datetime = Field(default_factory=datetime.now)
     content_hash: str = ""
