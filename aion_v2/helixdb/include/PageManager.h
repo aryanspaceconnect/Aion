@@ -49,7 +49,7 @@ namespace storage {
 
         // Memory
         void* buffer_pool_memory_; // Huge block for all frames
-        std::vector<Frame> frames_;
+        std::unique_ptr<Frame[]> frames_;
 
         // LRU Tracking
         std::list<size_t> lru_list_; // Stores Frame Indices
@@ -82,7 +82,7 @@ namespace storage {
             if (!buffer_pool_memory_) throw std::runtime_error("PageManager: OOM");
 
             // 3. Init Frames
-            frames_.resize(pool_size_);
+            frames_ = std::make_unique<Frame[]>(pool_size_);
             for (size_t i = 0; i < pool_size_; ++i) {
                 frames_[i].data = (uint8_t*)buffer_pool_memory_ + (i * PAGE_SIZE);
                 lru_list_.push_back(i);
@@ -161,7 +161,8 @@ namespace storage {
 
         void flushAll() {
              std::unique_lock<std::mutex> lock(manager_mutex_);
-             for (auto& frame : frames_) {
+             for (size_t i = 0; i < pool_size_; ++i) {
+                 auto& frame = frames_[i];
                  if (frame.page_id != INVALID_PAGE_ID && frame.dirty) {
                      writePageDisk(frame.page_id, frame.data);
                      frame.dirty = false;

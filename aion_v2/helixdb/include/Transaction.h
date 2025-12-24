@@ -4,7 +4,7 @@
 #include <cstdint>
 #include <vector>
 #include <atomic>
-#include <unordered_set>
+#include <unordered_map>
 #include <mutex>
 #include <iostream>
 #include <stdexcept>
@@ -13,18 +13,12 @@
 namespace aion {
 namespace storage {
 
-    // FIRST PRINCIPLES:
-    // 1. Isolation: Concurrent transactions should not interfere (ACID).
-    // 2. MVCC: Readers never block writers. Writers never block readers.
-    // 3. Timestamp Ordering: Assign unique TxnID (timestamp) to order events.
-
     using TxnID = uint64_t;
     const TxnID MAX_TXN_ID = 0xFFFFFFFFFFFFFFFF;
 
     struct WriteRecord {
         uint32_t page_id;
         uint16_t slot_id;
-        // Pointer to undo log / old version
     };
 
     enum class TxnState {
@@ -38,7 +32,7 @@ namespace storage {
     private:
         TxnID id_;
         TxnState state_;
-        TxnID read_ts_; // Read Timestamp (Snapshot)
+        TxnID read_ts_;
         std::vector<WriteRecord> write_set_;
 
     public:
@@ -73,8 +67,6 @@ namespace storage {
         Transaction* begin() {
             std::unique_lock<std::mutex> lock(mutex_);
             TxnID id = next_txn_id_++;
-            // Read Timestamp is effectively current global ID (minus 1)
-            // Simplified: Use current ID
             TxnID read_ts = id;
 
             Transaction* txn = new Transaction(id, read_ts);
@@ -90,7 +82,6 @@ namespace storage {
 
             txn->set_state(TxnState::COMMITTING);
 
-            // WAL Commit
             wal_.log_commit(txn->id());
 
             txn->set_state(TxnState::COMMITTED);
@@ -100,30 +91,19 @@ namespace storage {
 
         void abort(Transaction* txn) {
             std::unique_lock<std::mutex> lock(mutex_);
-            // Rollback Logic needed here (Undo using WAL)
-            // For prototype: Just mark aborted
-
             txn->set_state(TxnState::ABORTED);
             active_txns_.erase(txn->id());
             delete txn;
         }
 
         bool is_visible(TxnID txn_id, TxnID record_created_by, TxnID record_deleted_by) {
-            // Visibility Rule:
-            // 1. Created by a transaction committed BEFORE our read_ts.
-            // 2. Not deleted, OR deleted by a transaction committed AFTER our read_ts.
-
-            // Note: This requires looking up commit timestamps of those TxnIDs.
-            // Simplified for prototype: Assume TxnID is strictly increasing time.
-
-            if (record_created_by > txn_id) return false; // Created in future
-            if (record_deleted_by != 0 && record_deleted_by <= txn_id) return false; // Deleted in past
-
+            if (record_created_by > txn_id) return false;
+            if (record_deleted_by != 0 && record_deleted_by <= txn_id) return false;
             return true;
         }
     };
 
-} // namespace storage
-} // namespace aion
+}
+}
 
 #endif // HELIX_TRANSACTION_H
