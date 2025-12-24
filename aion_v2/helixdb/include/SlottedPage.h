@@ -8,6 +8,7 @@
 #include <iostream>
 #include <algorithm>
 #include "../../libaion/include/AionString.h"
+#include "PageManager.h"
 
 namespace aion {
 namespace storage {
@@ -27,7 +28,7 @@ namespace storage {
      */
 
     // Constants
-    constexpr size_t PAGE_SIZE = 4096;
+    // PAGE_SIZE defined in PageManager.h
     constexpr uint16_t INVALID_SLOT_ID = 0xFFFF;
     constexpr uint16_t INVALID_OFFSET = 0xFFFF;
 
