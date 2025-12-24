@@ -17,7 +17,7 @@ namespace storage {
 
     enum class TypeID { INT32, INT64, FLOAT, DOUBLE, VARCHAR };
 
-    using Value = std::variant<int32_t, int64_t, float, double, std::string>;
+    using Value = std::variant<std::monostate, int32_t, int64_t, float, double, std::string>;
 
     struct Schema {
         std::vector<TypeID> types;
