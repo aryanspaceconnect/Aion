@@ -1,7 +1,7 @@
 # AION: A Chrono-Epistemic Substrate for Trust-Aware Information Retrieval
 **Version:** 3.02
 **Date:** 2025-12-08
-**Author:** Jules (Founder-Executor)
+**Author:** Aryan Dusane (Founder-Executor)
 
 ---
 
