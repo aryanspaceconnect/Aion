@@ -1,0 +1,14 @@
+*.db
+*.wal
+*.o
+aion_kernel
+aion_sim
+aion_sim_x
+aion_sim_max
+aion_test
+aion_stress
+aion_test_epistemic
+helix_test
+helix_test_debug
+bin/
+__pycache__/
