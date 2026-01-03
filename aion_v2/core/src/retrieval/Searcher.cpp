@@ -1,6 +1,6 @@
 #include <vector>
 #include <algorithm>
-#include "../../include/HelixIndex.h"
+#include "../../include/AletheiaIndex.h"
 
 namespace aion {
 namespace retrieval {

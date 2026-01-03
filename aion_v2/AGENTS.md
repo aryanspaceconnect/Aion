@@ -5,7 +5,7 @@
 
 ## Modules
 1. **LibAion**: Custom STL (Vector, String, Map).
-2. **HelixDB**: B+ Tree storage engine with MVCC.
+2. **Aletheia**: B+ Tree storage engine with MVCC.
 3. **AionNet**: Epoll-based reactor pattern.
 4. **Harvester**: Java Virtual Thread crawler.
 5. **Sentinel**: C# Deep Packet Inspection.

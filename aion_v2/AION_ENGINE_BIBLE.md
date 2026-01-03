@@ -12,7 +12,7 @@ AION models the world as a **Flow of Beliefs**.
 ### 1.1 The Causal Axiom
 > *"No data exists without a cause."*
 
-In HelixDB, you cannot just `INSERT`. You must provide **Provenance**.
+In Aletheia, you cannot just `INSERT`. You must provide **Provenance**.
 Every record is a node in a **Lineage Graph**.
 *   **Source:** Where did this come from? (e.g., `https://wikipedia.org`)
 *   **Agent:** Who put it here? (e.g., `Crawler_v2.1`)
@@ -24,7 +24,7 @@ If a Source is found to be malicious, AION **propagates taint** down the graph, 
 > *"Truth is a probability distribution, not a bit."*
 
 In standard SQL: `SELECT Capital FROM France` returns `Paris`.
-In HelixDB: It returns:
+In Aletheia: It returns:
 *   `"Paris"` (Confidence: 0.99, Sources: [Wiki, Gov.fr])
 *   `"London"` (Confidence: 0.01, Sources: [TrollBot])
 
@@ -34,15 +34,15 @@ This allows AION to host **conflicting realities** simultaneously. The "Truth" i
 
 ## 2. Architecture Deep Dive
 
-### 2.1 HelixDB (The Kernel)
-HelixDB replaces the standard B-Tree/Page model with a **Chrono-Structural** design.
+### 2.1 Aletheia (The Kernel)
+Aletheia replaces the standard B-Tree/Page model with a **Chrono-Structural** design.
 
 *   **Slotted Pages:** Stores variable-length records (Strings, JSON).
 *   **Free Space Map:** Tracks allocation across millions of pages using hierarchical bitmaps.
 *   **Buffer Manager:** Uses **CLOCK-Pro** eviction to handle scan-heavy workloads (preventing cache thrashing).
 
 ### 2.2 VersionKernel (Time Travel)
-HelixDB never overwrites data. It appends **Deltas**.
+Aletheia never overwrites data. It appends **Deltas**.
 *   **Forward Chain:** The "Current" page is optimized for reads.
 *   **Backward Chain:** Historical versions are stored as **XOR Deltas** compressed with **RLE** (Run-Length Encoding).
 *   **Query:** `SELECT * AS OF TxnID 100` allows instantaneous time travel.

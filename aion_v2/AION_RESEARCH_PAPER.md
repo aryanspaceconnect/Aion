@@ -10,7 +10,7 @@ Traditional search engines (Google, Bing) operate on a **Static-Index Model**. T
 
 AION introduces a **Chrono-Epistemic Model**. It treats information not as static facts, but as **Beliefs** with **Provenance** (Lineage) and **Confidence** (Epistemics). It replaces the passive "Crawl-Index-Serve" loop with an active **Attention-Salience Engine** that allocates computational resources to resolve uncertainty.
 
-This paper details the architecture of HelixDB (the substrate) and the Attention Engine (the will), validating the system through rigorous stress testing.
+This paper details the architecture of Aletheia (the substrate) and the Attention Engine (the will), validating the system through rigorous stress testing.
 
 ---
 
@@ -24,20 +24,20 @@ AION solves this by embedding **Time**, **Cause**, and **Truth** into the databa
 
 ---
 
-## 2. HelixDB: The Chrono-Structural Kernel
-HelixDB is a custom storage engine built from first principles (C++20, O_DIRECT, Slotted Pages).
+## 2. Aletheia: The Chrono-Structural Kernel
+Aletheia is a custom storage engine built from first principles (C++20, O_DIRECT, Slotted Pages).
 
 ### 2.1 Slotted Page Architecture
-To support variable-length records (Documents, Lineage Edges) without pointer invalidation, HelixDB uses a **Slotted Page** format. Records grow backwards from the end of the page; Slots grow forwards. This allows in-page defragmentation (`compact()`) without breaking external references (PageID, SlotID).
+To support variable-length records (Documents, Lineage Edges) without pointer invalidation, Aletheia uses a **Slotted Page** format. Records grow backwards from the end of the page; Slots grow forwards. This allows in-page defragmentation (`compact()`) without breaking external references (PageID, SlotID).
 
 ### 2.2 VersionKernel (Time Travel)
-HelixDB implements **Delta-Chain Storage**.
+Aletheia implements **Delta-Chain Storage**.
 *   **Current State:** Optimized for Read speed.
 *   **History:** Stored as **XOR Deltas** compressed with **Run-Length Encoding (RLE)**.
 *   **Query:** `SELECT * AS OF TxnID T` reconstructs the state of the universe at any transaction point.
 
 ### 2.3 Causal Graph (Provenance)
-Every write to HelixDB must be accompanied by a **Causal Token**.
+Every write to Aletheia must be accompanied by a **Causal Token**.
 *   `LineageManager` persists a Directed Acyclic Graph (DAG) of dependencies.
 *   `TaintTracker` propagates invalidation. If a Source is flagged as malicious, all 10M+ derived records are instantly tainted via graph traversal.
 
@@ -47,7 +47,7 @@ Every write to HelixDB must be accompanied by a **Causal Token**.
 Information is stored as a **Superposition of Truths**.
 
 ### 3.1 EpistemicRecord
-Instead of `Capital = "Paris"`, HelixDB stores:
+Instead of `Capital = "Paris"`, Aletheia stores:
 ```json
 {
   "Field": "Capital",

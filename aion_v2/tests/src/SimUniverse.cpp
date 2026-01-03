@@ -1,8 +1,8 @@
-#include "../../helixdb/include/PageManager.h"
-#include "../../helixdb/include/SlottedPage.h"
-#include "../../helixdb/include/WAL.h"
-#include "../../helixdb/include/Transaction.h"
-#include "../../helixdb/src/TruthMaintenance.cpp"
+#include "../../aletheia/include/PageManager.h"
+#include "../../aletheia/include/SlottedPage.h"
+#include "../../aletheia/include/WAL.h"
+#include "../../aletheia/include/Transaction.h"
+#include "../../aletheia/src/TruthMaintenance.cpp"
 #include <iostream>
 #include <vector>
 #include <thread>
@@ -12,7 +12,7 @@
 #include <mutex>
 #include <sstream>
 
-using namespace aion::helixdb;
+using namespace aion::aletheia;
 using namespace aion::storage;
 
 // --- Global Stats ---
@@ -30,7 +30,7 @@ public:
     TransactionManager tm;
     TruthMaintenanceSystem tms;
 
-    // In-Memory Index for prototype speed (Simulating HelixIndex)
+    // In-Memory Index for prototype speed (Simulating AletheiaIndex)
     std::vector<EpistemicValue> facts;
     std::mutex facts_mutex;
 

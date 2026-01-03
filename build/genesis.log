@@ -1,0 +1,21 @@
+
+=== ALETHEIA GENESIS INGESTION START ===
+Target: aletheia_genesis.db
+Batch Size: 5000 per type (Total: 50000)
+[Ingest] HTML Document   ... Done. Size: 4120 KB. Pages: 1249
+[Ingest] JSON Record     ... Done. Size: 1656 KB. Pages: 454
+[Ingest] SysLog Entry    ... Done. Size: 404 KB. Pages: 108
+[Ingest] Vector Embed    ... Done. Size: 2500 KB. Pages: 714
+[Ingest] Binary Image    ... Done. Size: 5039 KB. Pages: 1666
+[Ingest] Geospatial      ... Done. Size: 92 KB. Pages: 28
+[Ingest] Financial Tick  ... Done. Size: 77 KB. Pages: 24
+[Ingest] Graph Edge      ... Done. Size: 120 KB. Pages: 35
+[Ingest] User Profile    ... Done. Size: 478 KB. Pages: 128
+[Ingest] Crypto Tx       ... Done. Size: 477 KB. Pages: 128
+
+=== STATISTICS ===
+Total Raw Data: 14 MB
+Total Time: 0.353 seconds
+Throughput: 41.407 MB/s
+DB File Size: 0 MB
+Storage Overhead: 0x (Includes fragmentation & headers)

@@ -4,8 +4,8 @@
 #include <cmath>
 #include <vector>
 #include <algorithm>
-#include "../../helixdb/include/EpistemicRecord.h"
-#include "../../helixdb/include/LineageGraph.h"
+#include "../../aletheia/include/EpistemicRecord.h"
+#include "../../aletheia/include/LineageGraph.h"
 
 namespace aion {
 namespace attention {
@@ -29,7 +29,7 @@ namespace attention {
         // --- Signal 1: Epistemic Entropy ---
         // Measures how "confused" the system is about a fact.
         // Range: [0.0, 1.0] (Normalized)
-        static double compute_entropy(const helixdb::EpistemicValue& val) {
+        static double compute_entropy(const aletheia::EpistemicValue& val) {
             if (val.candidates.empty()) return 1.0; // Total ignorance = Max Entropy? Or 0?
             // Ignorance is distinct from Conflict.
             // Let's say Ignorance = High Salience (Need to learn).
@@ -59,7 +59,7 @@ namespace attention {
         // Measures how many downstream nodes depend on this one.
         // "If I change, how much of the world breaks?"
         // Range: [0.0, 1.0] (Logarithmic)
-        static double compute_fan_out(const std::vector<helixdb::NodeID>& dependents) {
+        static double compute_fan_out(const std::vector<aletheia::NodeID>& dependents) {
             double count = (double)dependents.size();
             // Log scale: log10(1) = 0, log10(10) = 1, log10(100) = 2...
             // Map to [0,1] for range 0..1000?

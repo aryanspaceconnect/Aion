@@ -1,5 +1,5 @@
 #include "../include/SalienceGraph.h"
-#include "../../helixdb/src/TruthMaintenance.cpp"
+#include "../../aletheia/src/TruthMaintenance.cpp"
 #include <iostream>
 #include <thread>
 #include <chrono>
@@ -19,13 +19,13 @@ namespace attention {
     class AttentionEngine {
     private:
         SalienceGraph graph_;
-        helixdb::TruthMaintenanceSystem& tms_;
+        aletheia::TruthMaintenanceSystem& tms_;
 
         std::atomic<bool> running_;
         std::thread worker_;
 
     public:
-        AttentionEngine(helixdb::TruthMaintenanceSystem& tms)
+        AttentionEngine(aletheia::TruthMaintenanceSystem& tms)
             : tms_(tms), running_(false) {}
 
         void start() {
@@ -57,7 +57,7 @@ namespace attention {
 
     private:
         void scan_epistemic_state() {
-            // In a real system, we'd query HelixDB Index for "High Entropy" records.
+            // In a real system, we'd query Aletheia Index for "High Entropy" records.
             // Placeholder: Assume we receive a stream or batch.
             // For prototype: Insert dummy nodes.
 

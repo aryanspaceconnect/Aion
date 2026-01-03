@@ -7,8 +7,8 @@
 #include <mutex>
 #include <atomic>
 #include <algorithm>
-#include "../../helixdb/include/PageManager.h"
-#include "../../helixdb/include/EpistemicRecord.h"
+#include "../../aletheia/include/PageManager.h"
+#include "../../aletheia/include/EpistemicRecord.h"
 
 namespace aion {
 namespace attention {
@@ -63,7 +63,7 @@ namespace attention {
     class SalienceGraph {
     private:
         // In-Memory Graph for Attention Propagation
-        // (Backed by HelixDB Lineage, but loaded into RAM for fast iteration)
+        // (Backed by Aletheia Lineage, but loaded into RAM for fast iteration)
         std::unordered_map<NodeID, SalienceNode> nodes_;
         std::unordered_map<NodeID, std::vector<SalienceEdge>> reverse_edges_; // Dst -> Srcs (Pull Pressure)
         std::unordered_map<NodeID, std::vector<SalienceEdge>> forward_edges_; // Src -> Dsts (Push Impact)
