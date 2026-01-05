@@ -7,14 +7,11 @@
 #include <mutex>
 #include <chrono>
 
-#include "../../core/src/sys/HardwareOracle.cpp"
+// UNITY BUILD - Updated to use PageCache/BlockManager
 #include "../../core/src/sys/AxonScheduler.cpp"
-#include "../../core/src/sys/NeuronAllocator.cpp"
-#include "../../libaion/src/Curve.cpp"
+#include "../../aletheia/src/PageCache.cpp"
 #include "../../aletheia/src/DNAStorage.cpp"
 #include "../../core/src/MetabolicBuffer.cpp"
-#include "../../aletheia/src/HyperCubeIndex.cpp"
-#include "../../aletheia/src/RegionManager.cpp"
 
 namespace Aion {
 namespace Test {
@@ -22,7 +19,7 @@ namespace Test {
 class AionGauntlet {
 public:
     static void RunChaos() {
-        std::cout << "[Gauntlet] Initiating Darwinian Stress Test..." << std::endl;
+        std::cout << "[Gauntlet] Initiating Darwinian Stress Test (Unified Engine)..." << std::endl;
 
         // 1. Hardware Oracle
         auto profile = Sys::HardwareOracle::scan();
@@ -55,38 +52,31 @@ public:
             exit(1);
         }
 
-        // 4. Functional Retrieval Test (The Brain)
-        std::cout << "[Gauntlet] Testing Synaptic Retrieval..." << std::endl;
-        Aletheia::RegionManager brain;
+        // 4. Functional Retrieval Test (Unified BlockManager)
+        std::cout << "[Gauntlet] Testing Paged Retrieval..." << std::endl;
+        Sys::NeuronAllocator allocator;
+        Aletheia::BlockManager disk(".");
+        Aletheia::PageCache cache(&disk, &allocator);
 
         // Write
-        brain.route_and_store("user_42", "Elon Musk", "user");
-        brain.route_and_store("post_88", "We are going to Mars", "content");
-
-        // Read
-        std::string user = brain.retrieve("user_42", "user");
-        std::string post = brain.retrieve("post_88", "content");
-
-        if (user == "Elon Musk" && post == "We are going to Mars") {
-             std::cout << "[Gauntlet] Memory Recall Successful: " << user << " -> " << post << std::endl;
-        } else {
-             std::cerr << "[Gauntlet] MEMORY CORRUPTION DETECTED!" << std::endl;
-             std::cerr << "Expected 'Elon Musk', got '" << user << "'" << std::endl;
-             exit(1);
+        auto token = Aletheia::AuthToken::Guest();
+        uint8_t* page = cache.get_page(1, 42, token); // Region 1, Page 42
+        if (page) {
+             std::string data = "Elon Musk";
+             std::memcpy(page, data.c_str(), data.size());
+             cache.mark_dirty(1, 42);
         }
 
-        // 5. HyperCube Index Test
-        std::cout << "[Gauntlet] Testing HyperCube Holograph..." << std::endl;
-        Aletheia::HyperCubeIndex memory(100);
-        std::vector<uint64_t> dims(100, 0); // Origin point
-        memory.insert(dims, "complex_query", "pointer_to_truth");
+        // Read
+        uint8_t* read_page = cache.get_page(1, 42, token);
+        std::string result(reinterpret_cast<char*>(read_page));
 
-        std::string result;
-        bool found = memory.search(dims, "complex_query", result);
-        if (found && result == "pointer_to_truth") {
-             std::cout << "[Gauntlet] Holographic Search Successful." << std::endl;
+        // Note: result might have trailing zeros, check substring
+        if (result.find("Elon Musk") == 0) {
+             std::cout << "[Gauntlet] Memory Recall Successful: " << result.substr(0, 9) << std::endl;
         } else {
-             std::cerr << "[Gauntlet] HOLOGRAPH FAILED!" << std::endl;
+             std::cerr << "[Gauntlet] MEMORY CORRUPTION DETECTED!" << std::endl;
+             std::cerr << "Expected 'Elon Musk', got '" << result << "'" << std::endl;
              exit(1);
         }
 

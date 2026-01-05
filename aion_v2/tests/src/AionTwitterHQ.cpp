@@ -46,10 +46,9 @@ private:
     Aletheia::BlockManager disk;
     Aletheia::PageCache cache;
 
-    // Semantic Indices
-    Aletheia::HyperCubeIndex user_index;       // Handle -> UserID
-    Aletheia::HyperCubeIndex tweet_index;      // ID -> PageID
-    Aletheia::HyperCubeIndex interaction_index; // TweetID -> List of Interactions (Likes/Replies)
+    Aletheia::HyperCubeIndex user_index;
+    Aletheia::HyperCubeIndex tweet_index;
+    Aletheia::HyperCubeIndex interaction_index;
 
     HQMetrics metrics;
 
@@ -61,36 +60,36 @@ public:
 
     HQMetrics& get_metrics() { return metrics; }
 
-    // 1. CORE: POST TWEET (Original Content)
     uint64_t post_tweet(int user_id, int tweet_id, const std::string& content) {
         auto start = std::chrono::high_resolution_clock::now();
 
-        // Region 1: Content
+        // Use Guest Token for standard user ops (Access to Regions 1,2,3)
+        auto token = Aletheia::AuthToken::Guest();
+        token.user_id = user_id;
+
         uint64_t page_id = tweet_id;
-        uint8_t* page = cache.get_page(1, page_id);
+        uint8_t* page = cache.get_page(1, page_id, token);
 
         std::string payload = "TWEET|U:" + std::to_string(user_id) + "|" + content;
         std::memcpy(page, payload.c_str(), std::min(payload.size(), (size_t)4096));
         cache.mark_dirty(1, page_id);
 
-        // Indexing
         std::vector<uint64_t> dims(10, tweet_id);
         tweet_index.insert(dims, "t"+std::to_string(tweet_id), page_id);
 
-        Sys::await_io_sim(1); // Write Latency
+        Sys::await_io_sim(1);
         metrics.tweets++;
         metrics.record(dur(start));
         return page_id;
     }
 
-    // 2. INTERACTION: LIKE (Graph Edge)
     void like_tweet(int user_id, int tweet_id) {
         auto start = std::chrono::high_resolution_clock::now();
+        auto token = Aletheia::AuthToken::Guest();
+        token.user_id = user_id;
 
-        // Region 2: Graph (Interactions)
-        // We map (TweetID + UserID) to a unique page for the edge
         uint64_t edge_id = (tweet_id * 10000) + user_id;
-        uint8_t* page = cache.get_page(2, edge_id);
+        uint8_t* page = cache.get_page(2, edge_id, token);
 
         std::string payload = "LIKE|U:" + std::to_string(user_id) + "->T:" + std::to_string(tweet_id);
         std::memcpy(page, payload.c_str(), std::min(payload.size(), (size_t)4096));
@@ -101,42 +100,38 @@ public:
         metrics.record(dur(start));
     }
 
-    // 3. INTERACTION: REPLY (Threaded Content)
     void reply_to_tweet(int user_id, int parent_tweet_id, int new_tweet_id, const std::string& content) {
         auto start = std::chrono::high_resolution_clock::now();
+        auto token = Aletheia::AuthToken::Guest();
+        token.user_id = user_id;
 
-        // Region 1: Content (The Reply itself)
         uint64_t page_id = new_tweet_id;
-        uint8_t* page = cache.get_page(1, page_id);
+        uint8_t* page = cache.get_page(1, page_id, token);
 
         std::string payload = "REPLY|P:" + std::to_string(parent_tweet_id) + "|U:" + std::to_string(user_id) + "|" + content;
         std::memcpy(page, payload.c_str(), std::min(payload.size(), (size_t)4096));
         cache.mark_dirty(1, page_id);
 
-        // Region 2: Graph (Thread Link)
-        // We would add this reply to the parent's interaction list
-        // For simulation, we just touch the parent page to simulate "Hotness"
-        cache.get_page(1, parent_tweet_id);
+        cache.get_page(1, parent_tweet_id, token);
 
         Sys::await_io_sim(1);
         metrics.replies++;
         metrics.record(dur(start));
     }
 
-    // 4. INTERACTION: REPOST (Pointer)
     void repost_tweet(int user_id, int original_tweet_id, int repost_id) {
         auto start = std::chrono::high_resolution_clock::now();
+        auto token = Aletheia::AuthToken::Guest();
+        token.user_id = user_id;
 
-        // Region 1: Content (Pointer)
         uint64_t page_id = repost_id;
-        uint8_t* page = cache.get_page(1, page_id);
+        uint8_t* page = cache.get_page(1, page_id, token);
 
         std::string payload = "RT|U:" + std::to_string(user_id) + "->T:" + std::to_string(original_tweet_id);
         std::memcpy(page, payload.c_str(), std::min(payload.size(), (size_t)4096));
         cache.mark_dirty(1, page_id);
 
-        // Propagate Viral Heat (Touch original)
-        cache.get_page(1, original_tweet_id);
+        cache.get_page(1, original_tweet_id, token);
         metrics.hot_page_hits++;
 
         Sys::await_io_sim(1);
@@ -144,18 +139,15 @@ public:
         metrics.record(dur(start));
     }
 
-    // 5. VIEW: READ THREAD (Complex Read)
     void view_thread(int root_tweet_id) {
         auto start = std::chrono::high_resolution_clock::now();
+        auto token = Aletheia::AuthToken::Guest(); // Viewing is public
 
-        // 1. Fetch Root
-        uint8_t* root = cache.get_page(1, root_tweet_id);
+        uint8_t* root = cache.get_page(1, root_tweet_id, token);
 
-        // 2. Simulate fetching 5 replies
-        // In simulation, we assume replies have IDs following root
         for(int i=1; i<=5; i++) {
-             cache.get_page(1, root_tweet_id + i); // Fetch Reply
-             Sys::await_io_sim(1); // Seek Latency
+             cache.get_page(1, root_tweet_id + i, token);
+             Sys::await_io_sim(1);
         }
 
         metrics.timeline_views++;
@@ -169,7 +161,6 @@ private:
     }
 };
 
-// SIMULATED USER BRAIN
 class UserCortex {
     int user_id;
     TwitterHQEngine* engine;
@@ -183,22 +174,17 @@ public:
         int roll = dist(rng);
 
         if (roll < 1) {
-            // 1% Chance: Create New Tweet
             int tid = (user_id * 1000) + rand() % 1000;
             engine->post_tweet(user_id, tid, "Just setting up my Aion.");
         } else if (roll < 5) {
-            // 4% Chance: Reply to Viral Tweet
             int tid = (user_id * 1000) + rand() % 1000;
             engine->reply_to_tweet(user_id, global_viral_tweet_id, tid, "Huge if true!");
         } else if (roll < 10) {
-            // 5% Chance: Repost Viral Tweet
             int tid = (user_id * 1000) + rand() % 1000;
             engine->repost_tweet(user_id, global_viral_tweet_id, tid);
         } else if (roll < 25) {
-            // 15% Chance: Like Viral Tweet
             engine->like_tweet(user_id, global_viral_tweet_id);
         } else {
-            // 75% Chance: Doomscroll (Read)
             engine->view_thread(global_viral_tweet_id);
         }
     }
@@ -207,11 +193,9 @@ public:
 } // namespace Sim
 } // namespace Aion
 
-// MAIN SIMULATION LOOP
 int main() {
     Aion::Sim::TwitterHQEngine engine;
 
-    // SETUP: Create a "Viral Tweet" (The Super Bowl Moment)
     std::cout << "[Main] User 0 posting the Viral Tweet..." << std::endl;
     int viral_id = 9999;
     engine.post_tweet(0, viral_id, "Hello Twitter! This runs on AION v4.");
@@ -228,15 +212,12 @@ int main() {
             Aion::Sim::UserCortex brain(i, &engine);
             for(int a=0; a<ACTIONS_PER_USER; a++) {
                 brain.act(viral_id);
-                // Human latency (thinking time)
-                // In sim, we yield to let others run
                 Aion::Sys::yield_thought();
             }
             completed_users++;
         });
     }
 
-    // Monitor
     std::thread monitor([&engine, &completed_users, USERS](){
         while(completed_users < USERS) {
             std::this_thread::sleep_for(std::chrono::seconds(1));
@@ -253,7 +234,6 @@ int main() {
     Aion::Sys::get_scheduler().run();
     monitor.join();
 
-    // FINAL REPORT
     auto& m = engine.get_metrics();
     std::cout << "\n[AION HQ REPORT]" << std::endl;
     std::cout << "---------------------------------" << std::endl;
