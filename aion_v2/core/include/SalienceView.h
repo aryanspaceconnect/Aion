@@ -36,7 +36,7 @@ namespace attention {
             // Replace queue? Or Merge?
             // Merge is better but hard with std::priority_queue.
             // For prototype: Replace.
-            // Real impl: Use a persistent heap on disk (HelixDB).
+            // Real impl: Use a persistent heap on disk (Aletheia).
 
             // Clear
             queue_ = std::priority_queue<TaskEntry>();

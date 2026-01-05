@@ -1,0 +1,1 @@
+g++ -std=c++20 -mavx2 -mfma -lpthread   -I ..   -I ../aion_v2   -I ../aion_v2/libaion/include   -I ../aion_v2/aletheia/include   -I ../aion_v2/core/include   ../aion_v2/tests/src/AionStringTest.cpp   ../aion_v2/libaion/src/*.cpp   -o test_string

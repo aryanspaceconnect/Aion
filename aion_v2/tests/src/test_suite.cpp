@@ -1,9 +1,9 @@
-#include "aion/tests/include/AionTest.h"
-#include "aion/libaion/include/AionString.h"
-#include "aion/libaion/include/AionVector.h"
-#include "aion/libaion/include/AionMap.h"
-#include "aion/helixdb/include/PageManager.h"
-#include "aion/helixdb/include/BPlusTree.h"
+#include "../include/AionTest.h"
+#include "../../libaion/include/AionString.h"
+#include "../../libaion/include/AionVector.h"
+#include "../../libaion/include/AionMap.h"
+#include "../../aletheia/include/PageManager.h"
+#include "../../aletheia/include/BPlusTree.h"
 
 using namespace aion;
 using namespace aion::test;
@@ -41,11 +41,11 @@ int main() {
         assert_eq(sum, 6, "Iterator Loop Failed");
     });
 
-    // --- HelixDB B+ Tree Tests (Heavy) ---
+    // --- Aletheia B+ Tree Tests (Heavy) ---
     suite.add("BPlusTree Split Logic", []() {
         system("rm -f test_split.db");
         storage::PageManager pm("test_split.db");
-        storage::BPlusTree tree(pm);
+        storage::BPlusTree<uint64_t, uint64_t> tree(pm, "test_tree");
 
         // Force a split by inserting many items
         // Leaf Max ~ 254 items

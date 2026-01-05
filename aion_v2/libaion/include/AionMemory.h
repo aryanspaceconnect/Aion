@@ -18,7 +18,7 @@ namespace memory {
      * @brief Aligned Memory Allocator.
      * Ensures pointers are aligned to cache lines (64 bytes) or pages (4096 bytes).
      */
-    void* aligned_alloc(size_t size, size_t alignment) {
+    inline void* aligned_alloc(size_t size, size_t alignment) {
         // C++17 aligned_alloc or posix_memalign
         void* ptr = nullptr;
 #ifdef _MSC_VER
@@ -31,7 +31,7 @@ namespace memory {
         return ptr;
     }
 
-    void aligned_free(void* ptr) {
+    inline void aligned_free(void* ptr) {
 #ifdef _MSC_VER
         _aligned_free(ptr);
 #else

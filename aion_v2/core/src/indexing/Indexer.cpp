@@ -5,7 +5,7 @@
 #include <atomic>
 #include "../../../libaion/include/AionMap.h"
 #include "../../../libaion/include/AionVector.h"
-#include "../../include/HelixIndex.h"
+#include "../../include/AletheiaIndex.h"
 
 namespace aion {
 namespace indexing {
@@ -28,10 +28,10 @@ namespace indexing {
         const size_t FLUSH_THRESHOLD = 64 * 1024 * 1024; // 64MB
 
         // Disk Index
-        HelixIndex& disk_index_;
+        AletheiaIndex& disk_index_;
 
     public:
-        Indexer(HelixIndex& disk_index) : disk_index_(disk_index) {}
+        Indexer(AletheiaIndex& disk_index) : disk_index_(disk_index) {}
 
         void add_document(uint64_t doc_id, const std::string& content) {
             // 1. Tokenize (Simplified)
@@ -67,7 +67,7 @@ namespace indexing {
 
             std::cout << "[Indexer] Flushing " << mem_size_ << " bytes to disk..." << std::endl;
 
-            // Iterate MemTable and write to HelixIndex (B+ Tree)
+            // Iterate MemTable and write to AletheiaIndex (B+ Tree)
             // for (auto& entry : mem_table_) {
             //     disk_index_.merge(entry.key, entry.value.doc_ids);
             // }

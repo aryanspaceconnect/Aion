@@ -1,3 +1,4 @@
+#include <atomic>
 #include "../include/AionMemory.h"
 #include <iostream>
 

@@ -1,4 +1,4 @@
-#include "../../helixdb/src/TruthMaintenance.cpp"
+#include "../../aletheia/src/TruthMaintenance.cpp"
 // Including .cpp to access internals for white-box testing
 // In prod, link against library.
 
@@ -7,7 +7,7 @@
 #include <vector>
 #include <string>
 
-using namespace aion::helixdb;
+using namespace aion::aletheia;
 using namespace aion::storage;
 
 void test_conflict_resolution() {

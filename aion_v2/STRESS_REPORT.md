@@ -1,11 +1,11 @@
-# HELIXDB STRESS REPORT
+# ALETHEIA STRESS REPORT
 **Date:** 2025-12-08
 **Mode:** Robust & Complicated
 
 ---
 
 ## 1. Methodology
-We subjected HelixDB to the "Gauntlet": a series of adversarial tests designed to break the structural invariants.
+We subjected Aletheia to the "Gauntlet": a series of adversarial tests designed to break the structural invariants.
 
 ### Tests
 1.  **Buffer Pool Thrashing:** Oversubscribing the cache by 100x (50 Page Limit, 5000 Page Dataset). Random Access pattern.
@@ -39,7 +39,7 @@ Epistemic scores grew to `4002`. While stable now, continuous accumulation over 
 *   **Future Fix:** Sigmoid clamping or periodic renormalization.
 
 ## 4. Conclusion
-HelixDB is **Structurally Sound**.
+Aletheia is **Structurally Sound**.
 It survived 100x oversubscription and high concurrency without segfaults or corruption.
 The performance bottlenecks (Locking, Fsync) are known trade-offs for Correctness (ACID).
 
