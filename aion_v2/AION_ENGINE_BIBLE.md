@@ -1,62 +1,66 @@
 # AION ENGINE BIBLE
-**Version:** 5.0 (The Immortal Engine)
+**Version:** 0.1 (The Porcupine)
 **Architect:** Jules
+**Context:** The "Wire-First" Architecture
 
 ---
 
-## 1. The Philosophy: Mathematical Immortality
-AION v5.0 transcends biological fragility. It uses **Cryptographic Mathematics** to guarantee truth.
-We have moved from "Robustness" to "Immortality."
+## 1. THE PHILOSOPHY: DEFENSIVE SPINES
+**"The Internet is a battlefield, not a library."**
 
-### 1.1 The Axiom of Truth
-> *"History cannot be rewritten. Identity cannot be forged. Math does not lie."*
+AION v0.1 rejects the "Cloud-First" mentality. We embrace **"Wire-First."** Security starts at the network packet, not at the database login.
 
----
+We reject:
+*   **Textual Protocols:** JSON, SQL strings, XML. These are open invitations for Injection attacks.
+*   **Stateful Authentication:** "Who are you?" is a weak question. "What can you prove?" is strong.
+*   **Soft Sandboxes:** Stored procedures are dangerous.
 
-## 2. Anatomy of the Revolution
-
-### 2.1 The Fortress: Mathematical Defenses
-*   **Merkle-Patricia State Tree:** Every write to the WAL updates a global cryptographic hash. If a hacker injects a fake history (Time-Travel Attack), the Merkle Root mismatches, and the system rejects the lie.
-*   **Zero-Knowledge Proofs (ZKP):** Authentication via Schnorr-like protocols. Users prove identity without transmitting secrets.
-*   **Cuckoo Filters:** Replaced Bloom Filters in `HyperCubeIndex`. Supports deletion and 95% space efficiency.
-*   **Homomorphic Encryption (Simulated):** Stats counting on encrypted data.
-
-### 2.2 The Senses: Hardware Consciousness
-*   **HardwareOracle**: Scans NUMA nodes, L3 Cache sizes, and AVX-512 support.
-*   **Adaptation**: Dynamic sizing of **PageCache** (60% RAM).
-
-### 2.3 The Nervous System: Async Axonal Scheduling
-*   **Async Fiber Engine**: Non-blocking I/O (`await_io`).
-*   **Watchdog Cortex**: Kills rogue fibers >200ms.
-
-### 2.4 The Muscle: Paged Block Storage
-*   **BlockManager**: Low-level binary engine.
-*   **Encryption at Rest**: AES-XOR Chaining.
-*   **WAL with Merkle Roots**: Crash consistency + Integrity.
-
-### 2.5 The Brain: Synaptic Regions & Gatekeepers
-*   **RegionManager**: Semantic routing.
-*   **Access Control (ACL)**: `AuthToken` required for all reads.
+We embrace:
+*   **AionWire:** Strictly typed, zero-copy binary contracts.
+*   **WASM Sandboxing:** All user logic runs in a WebAssembly trap, completely isolated from the host.
+*   **Post-Quantum Crypto:** XChaCha20 + Kyber.
 
 ---
 
-## 3. Usage Guide
+## 2. ANATOMY OF THE WEB DEFENSE
 
-### 3.1 The Immortal Suite
-To verify the mathematical fortifications:
-```bash
-g++ -std=c++17 -pthread aion_v2/tests/src/AionImmortalTest.cpp -o immortal
-./immortal
-```
+### 2.1 The Skin: The Spiny Network Layer
+*   **Protocol: `AionWire`**
+    *   Binary Protobufs only. Text is rejected immediately.
+    *   **Blackhole Defense:** Malformed packets or Replays cause the IP to be ignored instantly.
+*   **The "Lava Layer" (Honeypot)**
+    *   Suspicious requests receive "Radioactive" fake data (0xFF patterns) to waste attacker resources.
 
-### 3.2 Security Verification
-Run the time-travel attack and watch it fail:
-```bash
-./time_attack
-./immortal
-# Output: [Security] CRITICAL: WAL Corruption Detected!
-```
+### 2.2 The Bones: Hardware Security & PQC
+*   **XChaCha20-Poly1305:** Replaces AES-NI for mobile-friendly, side-channel resistant encryption.
+*   **Kyber:** Post-Quantum Key Encapsulation.
+
+### 2.3 The Muscle: WASM Isolation
+*   **The Fix for Injection:** **WebAssembly (WASM).**
+    *   Queries are compiled to WASM Bytecode.
+    *   The **WasmRuntime** enforces strict Heap Bounds checking.
+    *   It effectively makes "Buffer Overflows" impossible at the engine level.
 
 ---
 
-**"We have built a machine that cannot be lied to."**
+## 3. THE DEVELOPMENT CYCLE (THE CHAOS MONKEY)
+
+### 3.1 The WebArsenal
+To ensure v0.1 is a porcupine, we test with **Weaponized Malware**:
+1.  **SQL Injection:** Fails (Type Error).
+2.  **Replay Attack:** Fails (Nonce Check).
+3.  **Logic Bomb:** Fails (Wasm Trap).
+
+---
+
+## 4. CRITICAL IMPROVEMENTS
+
+| Feature | Improvement (v0.1) | Why? |
+| :--- | :--- | :--- |
+| **Merkle Tree** | **Verkle Trees** | Faster sync for web DBs. |
+| **ZKP** | **Bulletproofs** | Non-interactive, smaller proofs. |
+| **AES-XOR** | **XChaCha20** | Timing-safe, mobile optimized. |
+
+---
+
+**"We have built a machine that does not just reject attacks; it punishes them."**
