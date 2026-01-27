@@ -2,7 +2,7 @@
 #include <unordered_map>
 #include <vector>
 #include <iostream>
-#include "../../include/Protocol.h"
+#include "../include/Protocol.h"
 
 namespace aion {
 namespace net {

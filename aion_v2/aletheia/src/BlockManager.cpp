@@ -33,8 +33,8 @@ public:
     }
 
     // Open or Create a Region File
+    // NOTE: Must be called with io_mutex locked!
     void init_region(int region_id) {
-        std::lock_guard<std::mutex> lock(io_mutex);
         if (file_descriptors.count(region_id)) return;
 
         std::string filename = base_path + "/region_" + std::to_string(region_id) + ".bin";
