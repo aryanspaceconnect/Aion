@@ -92,13 +92,27 @@ public:
         run_queue.push_back(f);
     }
 
+    // Run for a fixed duration (for interactive demos)
+    void run_for(std::chrono::milliseconds duration) {
+        auto end = std::chrono::high_resolution_clock::now() + duration;
+        while (std::chrono::high_resolution_clock::now() < end) {
+            step();
+        }
+    }
+
     void run() {
         while (true) {
+            if (!step()) break;
+        }
+    }
+
+    // Returns false if should stop
+    bool step() {
             Fiber* next = nullptr;
             {
                 std::lock_guard<std::mutex> lock(queue_mutex);
                 if (run_queue.empty()) {
-                    if (!running && fiber_count == 0) break;
+                    if (!running && fiber_count == 0) return false;
                     // Idle
                 } else {
                     next = run_queue.front();
@@ -125,9 +139,9 @@ public:
                 }
             } else {
                 std::this_thread::sleep_for(std::chrono::microseconds(100));
-                if (!running && fiber_count == 0) break;
+                if (!running && fiber_count == 0) return false;
             }
-        }
+            return true;
     }
 
     void yield() {
@@ -142,16 +156,6 @@ public:
             blocking_task(); // If not in fiber, run sync
             return;
         }
-
-        // We need a flag to know when done.
-        // But how do we wake up THIS specific fiber?
-        // In this simple model, we yield. The scheduler puts us back in run_queue.
-        // We check status. If not done, yield again. (Spin-Yield).
-        // Better: Remove from run_queue, add callback to re-enqueue.
-
-        // Simpler Robust Approach for this timeframe:
-        // 1. Submit task.
-        // 2. Yield until flag set.
 
         auto ready = std::make_shared<std::atomic<bool>>(false);
 

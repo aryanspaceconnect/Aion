@@ -1,0 +1,133 @@
+#include <iostream>
+#include <vector>
+#include <string>
+#include <sstream>
+#include <random>
+#include <thread>
+#include <iomanip>
+
+// Include Core Aion i5 Components
+#include "../../src/core/search/HolographicMemory.hpp"
+#include "../../src/core/scheduler/EntropicScheduler.hpp"
+#include "../../src/core/memory/QuantumAllocator.hpp"
+
+using namespace Aion::I5;
+
+struct Dream {
+    int id;
+    std::string text;
+    std::vector<double> embedding;
+    double weirdness; // Entropy
+};
+
+/**
+ * @brief DreamCatcher
+ * An agent that prioritizes "weird" data.
+ */
+class DreamCatcher {
+    Search::HolographicMemory memory;
+    Scheduler::EntropicScheduler curiosity;
+    Memory::QuantumAllocator allocator;
+    int dream_counter = 0;
+
+public:
+    DreamCatcher() : memory(10) {} // 10-dimensional space for demo
+
+    void run() {
+        std::cout << "=== DreamCatcher: The Curious Agent ===" << std::endl;
+        std::cout << "Commands:" << std::endl;
+        std::cout << "  dream <text> <weirdness_0_to_1> : Inject a thought" << std::endl;
+        std::cout << "  process                         : Let the agent think (processes highest weirdness)" << std::endl;
+        std::cout << "  recall <dream_id>               : Find similar dreams" << std::endl;
+        std::cout << "  exit                            : Quit" << std::endl;
+
+        std::string line;
+        while (true) {
+            std::cout << "\n> ";
+            std::getline(std::cin, line);
+            if (line == "exit") break;
+
+            process_command(line);
+        }
+    }
+
+private:
+    void process_command(const std::string& line) {
+        std::stringstream ss(line);
+        std::string cmd;
+        ss >> cmd;
+
+        if (cmd == "dream") {
+            std::string text_part, full_text;
+            double weirdness;
+
+            // Read weirdness first? No, args are text then weirdness.
+            // Complex parsing. Let's assume weirdness is LAST arg.
+            // This is a hacky CLI parser.
+            std::vector<std::string> parts;
+            std::string temp;
+            while(ss >> temp) parts.push_back(temp);
+
+            if (parts.empty()) return;
+            try {
+                weirdness = std::stod(parts.back());
+                parts.pop_back();
+            } catch (...) {
+                weirdness = 0.5; // Default
+            }
+
+            for(const auto& s : parts) full_text += s + " ";
+
+            // Create Dream
+            int id = ++dream_counter;
+            std::vector<double> vec = generate_embedding(full_text); // Mock embedding
+
+            // Store using Quantum Allocator (Simulated management)
+            // In a real app, we'd store the Dream object in allocated memory.
+
+            std::cout << "Received Dream #" << id << " (Weirdness: " << weirdness << "). Queued." << std::endl;
+
+            // Spawn task with Priority = Weirdness
+            curiosity.spawn([this, id, full_text, vec](){
+                std::cout << "[Agent] Pondering Dream #" << id << ": '" << full_text << "'" << std::endl;
+                // Store in memory
+                memory.store(id, vec);
+                std::cout << "[Agent] Memorized." << std::endl;
+            }, weirdness);
+
+        } else if (cmd == "process") {
+            if (curiosity.empty()) {
+                std::cout << "Mind is empty." << std::endl;
+            } else {
+                curiosity.run_next();
+            }
+
+        } else if (cmd == "recall") {
+            int id;
+            ss >> id;
+            // How to recall? We need the vector.
+            // In this simple CLI, we don't store the vector map for recall lookup.
+            // We only stored in HolographicMemory which maps Hash -> ID.
+            // It doesn't map ID -> Vector.
+            // Demo Limitation: We can't recall by ID unless we stored it elsewhere.
+            std::cout << "Error: Agent forgot the vector for #" << id << ". (Demo Limitation)" << std::endl;
+            std::cout << "But I can recall by raw vector match if you type 'recall_vec <v1> ... <v10>'" << std::endl;
+        }
+    }
+
+    std::vector<double> generate_embedding(const std::string& text) {
+        // Deterministic pseudo-random vector from string hash
+        std::vector<double> vec(10);
+        size_t h = std::hash<std::string>{}(text);
+        std::mt19937 gen(h);
+        std::uniform_real_distribution<double> d(-1.0, 1.0);
+        for(int i=0; i<10; ++i) vec[i] = d(gen);
+        return vec;
+    }
+};
+
+int main() {
+    DreamCatcher bot;
+    bot.run();
+    return 0;
+}
