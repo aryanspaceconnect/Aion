@@ -1,0 +1,19 @@
+=== ChronosWiki: The Immutable Database ===
+Commands:
+  write <page_id> <content>  : Save a new version
+  read <page_id>             : Read current version
+  time_travel <id> <ts>      : Read version at timestamp
+  now                        : Get current timestamp
+  exit                       : Quit
+
+> [Async] Written Page 1 at T=1769525466
+
+> [Async] Written Page 1 at T=1769525466
+
+> Current Server Time: 1769525466
+
+> No data existed at that time.
+
+> Current Content: Summary: A robust but storage-heavy architecture.
+
+>

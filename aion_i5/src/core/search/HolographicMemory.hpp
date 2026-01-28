@@ -4,6 +4,7 @@
 #include <random>
 #include <bitset>
 #include <cmath>
+#include <unordered_map>
 
 namespace Aion {
 namespace I5 {

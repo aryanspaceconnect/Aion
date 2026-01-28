@@ -6,6 +6,7 @@
 #include <mutex>
 #include <iostream>
 #include <ctime>
+#include <algorithm>
 
 namespace Aion {
 namespace I5 {
