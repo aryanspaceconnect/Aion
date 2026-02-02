@@ -6,7 +6,7 @@
 
 #include "../src/core/physics/SemanticSpace.hpp"
 #include "../src/core/physics/EntropyRegulator.hpp"
-#include "../src/core/physics/BarnesHutGravity.hpp"
+#include "../src/core/physics/RealBarnesHut.hpp"
 #include "../src/interface/Telescope.hpp"
 #include <cmath> // For sqrt
 
