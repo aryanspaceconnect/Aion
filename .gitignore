@@ -1,0 +1,6 @@
+*.bin
+*.wal
+*.log
+*.dat
+i5_gauntlet
+test_output.txt

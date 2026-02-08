@@ -8,6 +8,7 @@
 #include <shared_mutex>
 #include <fcntl.h>
 #include <unistd.h>
+#include <memory>
 #include "../scheduler/FluxScheduler.hpp"
 
 namespace Aion {
@@ -35,11 +36,28 @@ public:
 class FluxBlockManager {
     std::string base_path;
     FluxWAL wal;
-    // Granular locks: Region -> Mutex
-    std::mutex region_mutexes[100]; // Fixed regions for simplicity
+
+    // Cache-aligned lock to prevent false sharing
+    struct alignas(64) RegionLock {
+        std::mutex m;
+    };
+
+    // Dynamic array of locks
+    std::unique_ptr<RegionLock[]> region_locks;
+    size_t lock_mask;
 
 public:
-    FluxBlockManager(const std::string& path) : base_path(path) {}
+    // Concurrency hint defaults to 1024 for high scalability
+    FluxBlockManager(const std::string& path, size_t concurrency_hint = 1024) : base_path(path) {
+        // Calculate next power of 2 for efficient bitwise masking
+        size_t size = 1;
+        while (size < concurrency_hint) {
+            size <<= 1;
+        }
+
+        region_locks = std::make_unique<RegionLock[]>(size);
+        lock_mask = size - 1;
+    }
 
     void write_page(int region, uint64_t page, const void* data, Scheduler::FluxScheduler* sched) {
         // 1. Write Ahead Log (Sync)
@@ -47,8 +65,9 @@ public:
 
         // 2. Async Disk Write
         sched->async_io([this, region, page, data](){
-            // Lock specific region
-            std::lock_guard<std::mutex> lock(region_mutexes[region % 100]);
+            // Lock specific region using bitwise mask
+            size_t idx = static_cast<size_t>(region) & lock_mask;
+            std::lock_guard<std::mutex> lock(region_locks[idx].m);
 
             std::string file = base_path + "/region_" + std::to_string(region) + ".bin";
             int fd = open(file.c_str(), O_WRONLY | O_CREAT, 0666);

@@ -4,6 +4,7 @@
 #include <cassert>
 #include <chrono>
 #include <cstring>
+#include <atomic>
 
 #include "../src/core/memory/QuantumAllocator.hpp"
 #include "../src/core/types/AionString.hpp"
@@ -100,6 +101,44 @@ void test_flux_storage() {
     std::ifstream wal("flux.wal");
     if(!wal.good()) throw std::runtime_error("WAL missing");
     std::cout << "  > Success." << std::endl;
+}
+
+void test_flux_storage_dynamic() {
+    std::cout << "[Test] FluxStorage: Dynamic Scaling & Stress..." << std::endl;
+    Scheduler::FluxScheduler sched;
+    // Force small lock count (16 -> 16 locks) to induce contention
+    Storage::FluxBlockManager disk(".", 16);
+
+    std::atomic<int> completed{0};
+    int num_ops = 500;
+
+    for(int i=0; i<num_ops; ++i) {
+        sched.spawn([&, i](){
+            char data[4096];
+            std::memset(data, i % 255, 4096);
+            // Write to many regions to stress the lock array
+            disk.write_page(i % 100, 0, data, &sched);
+            completed++;
+        });
+    }
+
+    std::thread t([&](){
+        // Wait for completion with timeout (approx 2s)
+        for(int k=0; k<200; k++) {
+            if(completed == num_ops) break;
+            std::this_thread::sleep_for(std::chrono::milliseconds(10));
+        }
+        sched.shutdown();
+    });
+    sched.run();
+    t.join();
+
+    if (completed != num_ops) {
+         std::cerr << "Completed: " << completed << "/" << num_ops << std::endl;
+         // Note: If this fails, it might be timing, but usually 500 ops is fast.
+         throw std::runtime_error("Did not complete all writes in dynamic test");
+    }
+    std::cout << "  > Success. Processed " << completed << " writes." << std::endl;
 }
 
 void test_flux_logic() {
@@ -217,6 +256,7 @@ int main() {
         test_aion_string();
         test_flux_scheduler();
         test_flux_storage();
+        test_flux_storage_dynamic();
         test_flux_logic();
         test_flux_search();
         test_flux_security();
