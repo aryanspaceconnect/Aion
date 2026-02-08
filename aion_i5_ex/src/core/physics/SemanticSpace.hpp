@@ -123,6 +123,10 @@ public:
     const std::vector<Particle>& get_universe() const {
         return particles;
     }
+
+    std::vector<Particle>& get_universe_mutable() {
+        return particles;
+    }
 };
 
 }
