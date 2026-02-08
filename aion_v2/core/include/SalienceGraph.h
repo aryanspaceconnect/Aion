@@ -111,9 +111,10 @@ namespace attention {
             // Since graph might have cycles (A <-> B), we use iteration.
 
             int iterations = 10;
+            std::unordered_map<NodeID, double> next_inbound;
             for (int i = 0; i < iterations; ++i) {
                 // Snapshot current pressures to avoid order dependence
-                std::unordered_map<NodeID, double> next_inbound;
+                next_inbound.clear();
 
                 for (const auto& pair : nodes_) {
                     NodeID id = pair.first;
