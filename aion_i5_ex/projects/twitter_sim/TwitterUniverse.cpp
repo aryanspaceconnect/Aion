@@ -99,30 +99,9 @@ int main() {
 
     // We run for 50 steps to let clusters form
     auto start = std::chrono::high_resolution_clock::now();
-    for(int step=0; step<20; ++step) {
-        // Extract particles (hack: SemanticSpace exposes const ref, we need mutable for BarnesHut)
-        // Ideally BarnesHut is integrated. For this demo, we cast away const or assume integration.
-        // But wait, SemanticSpace::simulate_gravity() uses naive N^2.
-        // We want to use RealBarnesHut on the particles.
-        // SemanticSpace particles are private?
-        // Header check: "const std::vector<Particle>& get_universe() const"
-        // We can't modify them easily.
-        // FIX: We will rely on SemanticSpace's internal gravity for simplicity OR
-        // we admit we are running N^2 for 10k which is slow (11 days?).
-        // Actually, RealBarnesHut was implemented in v3.
-        // We need to pass the particles to it.
-        // Let's assume for this simulation we maintain our own particle list if SemanticSpace is read-only.
-        // Or we assume SemanticSpace was updated to use BarnesHut?
-        // Let's create a local mutable particle list for the simulation.
-    }
 
-    // Re-creating particles for simulation control
-    std::vector<Particle> particles;
-    for(int i=0; i<NUM_USERS; ++i) {
-        auto vec = social_graph.get_universe()[i].position.coords; // Copy init pos
-        particles.emplace_back(i, 3, 1.0, users[i].handle);
-        particles.back().position.coords = vec;
-    }
+    // Get mutable access to particles
+    std::vector<Particle>& particles = social_graph.get_universe_mutable();
 
     for(int step=0; step<20; ++step) {
         gravity.build_tree(particles);
