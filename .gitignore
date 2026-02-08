@@ -1,3 +1,14 @@
+*.bin
+*.wal
+*.log
+*.dat
+i5_gauntlet
+i7_bench
+twitter_sim_v2
+dream_catcher
+chronos_cli
+i5_intro
+delete/
 # Ignore virtual environments
 .venv/
 venv/
