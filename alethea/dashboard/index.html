@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Alethea Engine Dashboard</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>Alethea Engine</h1>
+            <div id="connection-status" class="status offline">Disconnected</div>
+        </header>
+
+        <main>
+            <section class="metrics-grid">
+                <div class="card">
+                    <h3>System</h3>
+                    <div class="metric-row"><span>CPU:</span> <span id="cpu">0%</span></div>
+                    <div class="metric-row"><span>RAM:</span> <span id="ram">0 MB</span></div>
+                    <div class="metric-row"><span>Disk:</span> <span id="disk">0 MB</span></div>
+                </div>
+                <div class="card">
+                    <h3>Engine</h3>
+                    <div class="metric-row"><span>Crawled:</span> <span id="crawled">0</span></div>
+                    <div class="metric-row"><span>Indexed:</span> <span id="indexed">0</span></div>
+                    <div class="metric-row"><span>Queue:</span> <span id="queue">0</span></div>
+                </div>
+                <div class="card">
+                    <h3>State</h3>
+                    <div class="metric-row"><span>Status:</span> <span id="engine-status">Idle</span></div>
+                    <div class="metric-row"><span>Mode:</span> <span id="mode">Local</span></div>
+                </div>
+            </section>
+
+            <section class="controls">
+                <div class="card">
+                    <h3>Controls</h3>
+                    <button id="btn-crawl-start" class="btn primary">Start Crawl</button>
+                    <button id="btn-crawl-stop" class="btn danger">Stop Crawl</button>
+                </div>
+                <div class="card">
+                    <h3>AI Layer</h3>
+                    <label class="toggle">
+                        <input type="checkbox" id="ai-toggle">
+                        <span class="slider"></span>
+                    </label>
+                    <span>AI Control Enabled</span>
+                    <div id="ai-controls" class="hidden">
+                        <input type="text" id="ai-input" placeholder="Ask Alethea to do something...">
+                        <button id="btn-ai-send" class="btn secondary">Send</button>
+                    </div>
+                </div>
+            </section>
+
+            <section class="logs">
+                <h3>Live Logs</h3>
+                <div id="log-window">
+                    <div class="log-entry">Waiting for connection...</div>
+                </div>
+            </section>
+        </main>
+    </div>
+    <script src="app.js"></script>
+</body>
+</html>
