@@ -1,5 +1,6 @@
 #include <vector>
 #include <string>
+#include <string_view>
 #include <mutex>
 #include <thread>
 #include <atomic>
@@ -34,24 +35,25 @@ namespace indexing {
         Indexer(AletheiaIndex& disk_index) : disk_index_(disk_index) {}
 
         void add_document(uint64_t doc_id, const std::string& content) {
-            // 1. Tokenize (Simplified)
-            std::vector<std::string> tokens;
+            // 1. Tokenize (Zero-Copy)
+            std::vector<std::string_view> tokens;
+            std::string_view content_view(content);
             size_t start = 0;
-            for (size_t i = 0; i < content.length(); ++i) {
-                if (content[i] == ' ') {
-                    if (i > start) tokens.push_back(content.substr(start, i - start));
+            for (size_t i = 0; i < content_view.length(); ++i) {
+                if (content_view[i] == ' ') {
+                    if (i > start) tokens.emplace_back(content_view.substr(start, i - start));
                     start = i + 1;
                 }
             }
-            if (start < content.length()) tokens.push_back(content.substr(start));
+            if (start < content_view.length()) tokens.emplace_back(content_view.substr(start));
 
             // 2. Insert to MemTable
             std::unique_lock<std::mutex> lock(mutex_);
             for (const auto& term : tokens) {
                 // mem_table_.get(term) -> append
                 // Need to fix AionMap API for non-pointer types or implement operator[] properly
-                // Placeholder logic:
-                // mem_table_[term].doc_ids.push_back(doc_id);
+                // Placeholder logic (requires string conversion from view):
+                // mem_table_[std::string(term)].doc_ids.push_back(doc_id);
                 // mem_size_ += term.length() + 8;
             }
 
