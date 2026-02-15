@@ -26,10 +26,23 @@ int main() {
     std::cout << "Document added successfully." << std::endl;
 
     // Test with edge cases
-    indexer.add_document(2, ""); // Empty
-    indexer.add_document(3, "   "); // Spaces
-    indexer.add_document(4, "single"); // Single word
-    indexer.add_document(5, " multiple   spaces "); // Mixed
+    std::cout << "Testing edge cases..." << std::endl;
+
+    // 1. Empty string
+    indexer.add_document(2, "");
+
+    // 2. Spaces only
+    indexer.add_document(3, "   ");
+
+    // 3. Single word
+    indexer.add_document(4, "single");
+
+    // 4. Multiple spaces between words
+    indexer.add_document(5, " multiple   spaces ");
+
+    // 5. Leading/Trailing spaces
+    indexer.add_document(6, " leading");
+    indexer.add_document(7, "trailing ");
 
     std::cout << "All tests passed." << std::endl;
     return 0;
