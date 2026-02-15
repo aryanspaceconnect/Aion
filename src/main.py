@@ -11,6 +11,7 @@ class AionCoordinator:
         self.max_pages = max_pages
         self.url_queue = multiprocessing.Queue()
         self.result_queue = multiprocessing.Queue()
+        self.feedback_queue = multiprocessing.Queue()
         self.visited = set()
         self.enqueued_count = 0
 
@@ -29,50 +30,74 @@ class AionCoordinator:
         num_crawlers = 4 # Or CPU count
         crawlers = []
         for i in range(num_crawlers):
-            c = CrawlerWorker(self.url_queue, self.result_queue, self.config, i)
+            # Pass the feedback_queue to allow crawlers to feed discovered links back to the Coordinator
+            c = CrawlerWorker(self.url_queue, self.result_queue, self.config, i, new_links_queue=self.feedback_queue)
             c.start()
             crawlers.append(c)
 
-        # Monitor loop
-        # In a real system, the crawlers would push new links to the queue themselves.
-        # But `multiprocessing.Queue` is hard to share for writing *back* to the coordinator's visited set safely without a Manager.
-        # Architecture Decision:
-        # Crawlers should output *extracted links* in the Document result.
-        # The Coordinator (here) or a dedicated FrontierManager reads results and repopulates the URL queue.
-        # Let's implement the loop here.
+        print(f"Coordinator: Launched {num_crawlers} Reality Engines (Crawlers). Monitoring feedback loop...")
 
         start_time = time.time()
-        docs_processed = 0
 
         try:
-            while docs_processed < self.max_pages:
-                # We can't easily peak result_queue without stealing from Indexer.
-                # Actually, Indexer should own the parsing? No, Crawler parses.
-                # Refinement: CrawlerWorker puts (doc, new_links) into result_queue?
-                # No, let's keep result_queue for Indexer.
-                # Let's add a `link_queue` for feedback loop.
-                pass
-                # This simplistic loop structure is tricky with MP queues.
-                # Let's rely on the Indexer to signal progress or just wait.
+            # Main Monitoring Loop: The Heart of the System
+            while self.enqueued_count < self.max_pages:
+                try:
+                    # Non-blocking check for new links from the frontier
+                    # We process up to 50 batches per loop to keep the queue drained
+                    progress_made = False
+                    for _ in range(50):
+                        if self.feedback_queue.empty():
+                            break
 
-                # Revised Feedback Loop:
-                # Crawler -> result_queue (Doc) -> Indexer
-                # We need extracted links to feed back to url_queue.
-                # Simplest fix: Crawlers put NEW_LINKS into a separate `frontier_queue`.
-                # But for now, let's have IndexerWorker handle the stats and we just wait.
+                        try:
+                            new_links = self.feedback_queue.get_nowait()
+                            added_count = 0
 
-                if not indexer.is_alive():
-                    break
-                time.sleep(1)
+                            for link in new_links:
+                                if self.enqueued_count >= self.max_pages:
+                                    break
 
-                # Check if we are done (IndexerWorker updates a shared value? or we just trust the queue is empty eventually?)
-                # For this implementation, we need a way to stop.
-                # Let's assume the user kills it or we implement a shared counter.
+                                if link not in self.visited:
+                                    self.visited.add(link)
+                                    self.url_queue.put(link)
+                                    self.enqueued_count += 1
+                                    added_count += 1
+
+                            if added_count > 0:
+                                progress_made = True
+                        except:
+                            break
+
+                    if progress_made:
+                         # Optional: Log progress periodically
+                         # print(f"Reality Expansion: {self.enqueued_count}/{self.max_pages} pages queued.")
+                         pass
+
+                    # Check if workers are alive
+                    if not indexer.is_alive():
+                        print("Indexer died prematurely!")
+                        break
+
+                    # If all crawlers die, we should stop too
+                    if all(not c.is_alive() for c in crawlers):
+                        print("All crawlers have stopped.")
+                        break
+
+                    # Wait a bit to avoid busy loop
+                    time.sleep(0.5)
+
+                except Exception as e:
+                    print(f"Coordinator Loop Error: {e}")
+                    time.sleep(1)
+
+            print(f"Coordinator: Goal Reached (Enqueued {self.enqueued_count} pages). Initiating Shutdown Sequence.")
 
         except KeyboardInterrupt:
-            print("Coordinator: Stopping...")
+            print("Coordinator: Manual Override Detected. Stopping...")
 
         # Shutdown
+        print("Coordinator: Sending termination signals...")
         for _ in crawlers: self.url_queue.put("STOP")
         for c in crawlers: c.join()
 
@@ -92,14 +117,11 @@ def main():
     with open(args.config) as f:
         config = yaml.safe_load(f)
 
-    # Note: This coordinator is simplified. In the full version, we need a proper Frontier Manager.
-    # For now, to solve the SEGFAULT and prove stability, we will run the new Workers.
-    # BUT wait: The current Coordinator code above doesn't refill the queue!
-    # The Crawlers fetch 1 page and die if I don't implement the feedback loop.
+    # Note: This coordinator is fully operational with a built-in Frontier Manager loop.
+    print(f"Aion Reality Engine: Initializing with max_pages={args.max_pages}")
 
-    print("WARNING: This entrypoint is migrating to 'src/pipeline/coordinator.py'. Running that instead.")
-    from src.pipeline.coordinator import run_coordinator
-    run_coordinator(config, args.max_pages)
+    coordinator = AionCoordinator(config, args.max_pages)
+    coordinator.start()
 
 if __name__ == "__main__":
     main()
