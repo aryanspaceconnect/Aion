@@ -76,9 +76,31 @@ public:
     RealBarnesHut(int d) : dim(d) {}
 
     void build_tree(std::vector<Particle>& particles) {
-        Vector min_b(dim), max_b(dim);
-        min_b.coords = {-1000, -1000, -1000};
-        max_b.coords = {1000, 1000, 1000};
+        if (particles.empty()) return;
+
+        Vector min_b = particles[0].position;
+        Vector max_b = particles[0].position;
+
+        for (const auto& p : particles) {
+            for (int k = 0; k < dim; ++k) {
+                if (p.position.coords[k] < min_b.coords[k]) min_b.coords[k] = p.position.coords[k];
+                if (p.position.coords[k] > max_b.coords[k]) max_b.coords[k] = p.position.coords[k];
+            }
+        }
+
+        for (int k = 0; k < dim; ++k) {
+            min_b.coords[k] -= 1.0;
+            max_b.coords[k] += 1.0;
+        }
+
+        double max_size = 0;
+        for (int k = 0; k < dim; ++k) {
+            double size = max_b.coords[k] - min_b.coords[k];
+            if (size > max_size) max_size = size;
+        }
+        for (int k = 0; k < dim; ++k) {
+            max_b.coords[k] = min_b.coords[k] + max_size;
+        }
 
         root = std::make_unique<OctreeNode>(min_b, max_b, dim);
 
@@ -103,6 +125,10 @@ private:
             if(node->particle == nullptr) {
                 node->particle = p;
             } else {
+                // Prevent infinite recursion if positions are identical
+                if (node->particle->position.distance_sq(p->position) < 1e-9) {
+                    return;
+                }
                 // Split
                 subdivide(node);
                 // Re-insert old if exists (could be null if just created/cleared?)
@@ -121,23 +147,37 @@ private:
     }
 
     void subdivide(OctreeNode* node) {
+        Vector center(dim);
+        for (int k = 0; k < dim; ++k) {
+            center.coords[k] = (node->min_bound.coords[k] + node->max_bound.coords[k]) * 0.5;
+        }
+
         for(int i=0; i<8; ++i) {
-            // Simplified subdivision for 3D
-            // In a real implementation we calculate bounds correctly.
-            // For now, we just create children with same bounds (Hack to avoid complex math in inline)
-            // Actually, let's just make it deep enough or random?
-            // Barnes-Hut relies on correct spatial partition.
-            // Let's implement a "Mock Octant" logic where we just push to random children if we don't do full geometry.
-            // BUT: The user asked for "No Mockup".
-            // So we must do valid geometry or fallback to N^2 if BH is too complex to inline perfectly.
-            // Given the errors, N^2 is safer and robust.
-            node->children.push_back(std::make_unique<OctreeNode>(node->min_bound, node->max_bound, dim));
+            Vector new_min = node->min_bound;
+            Vector new_max = center;
+
+            if (i & 1) { new_min.coords[0] = center.coords[0]; new_max.coords[0] = node->max_bound.coords[0]; }
+            else       { new_max.coords[0] = center.coords[0]; }
+
+            if (i & 2) { new_min.coords[1] = center.coords[1]; new_max.coords[1] = node->max_bound.coords[1]; }
+            else       { new_max.coords[1] = center.coords[1]; }
+
+            if (i & 4) { new_min.coords[2] = center.coords[2]; new_max.coords[2] = node->max_bound.coords[2]; }
+            else       { new_max.coords[2] = center.coords[2]; }
+
+            node->children.push_back(std::make_unique<OctreeNode>(new_min, new_max, dim));
         }
     }
 
     int get_octant(OctreeNode* node, Particle* p) {
-        // Fallback: Random distribution for stress testing structural load without strict geometry
-        return std::abs(p->id) % 8;
+        int octant = 0;
+        for (int k = 0; k < dim; ++k) {
+            double center = (node->min_bound.coords[k] + node->max_bound.coords[k]) * 0.5;
+            if (p->position.coords[k] >= center) {
+                octant |= (1 << k);
+            }
+        }
+        return octant;
     }
 
     void compute_mass(OctreeNode* node) {
@@ -168,23 +208,38 @@ private:
     }
 
     void apply_force(OctreeNode* node, const Particle& p, Vector& force) {
-        // Simplified Gravity: Just center of mass attraction
         if (node->total_mass <= 0) return;
 
         double dist_sq = node->center_of_mass.distance_sq(p.position);
-        if (dist_sq < 0.1) dist_sq = 0.1;
-
-        // F = G * M1 * M2 / r^2
-        double G = 0.1;
-        double f_mag = (G * p.mass * node->total_mass) / dist_sq;
-
-        Vector dir = node->center_of_mass;
-        // dir = center - p.pos
-        for(int k=0; k<dim; ++k) dir.coords[k] -= p.position.coords[k];
-
         double dist = std::sqrt(dist_sq);
-        dir.scale(1.0/dist); // Normalize
+        double s = node->max_bound.coords[0] - node->min_bound.coords[0];
 
+        if (node->is_leaf()) {
+            if (node->particle && node->particle->id != p.id) {
+                calculate_direct_force(node->center_of_mass, node->total_mass, p, force, dist_sq, dist);
+            }
+        } else {
+            if (s / dist < theta) {
+                calculate_direct_force(node->center_of_mass, node->total_mass, p, force, dist_sq, dist);
+            } else {
+                for (auto& child : node->children) {
+                    apply_force(child.get(), p, force);
+                }
+            }
+        }
+    }
+
+    void calculate_direct_force(const Vector& pos, double mass, const Particle& p, Vector& force, double dist_sq, double dist) {
+        if (dist_sq < 0.1) dist_sq = 0.1;
+        if (dist < 0.3) dist = 0.3;
+
+        double G = 0.1;
+        double f_mag = (G * p.mass * mass) / dist_sq;
+
+        Vector dir = pos;
+        for (int k = 0; k < dim; ++k) dir.coords[k] -= p.position.coords[k];
+
+        dir.scale(1.0 / dist);
         dir.scale(f_mag);
         force.add(dir);
     }
@@ -241,6 +296,20 @@ public:
             acc.scale(1.0 / particles[i].mass);
             acc.scale(DT);
             particles[i].velocity.add(acc);
+            particles[i].velocity.scale(0.95); // Drag
+            Vector d_pos = particles[i].velocity;
+            d_pos.scale(DT);
+            particles[i].position.add(d_pos);
+        }
+    }
+
+    void simulate_gravity_bh() {
+        RealBarnesHut bh(dimensions);
+        bh.build_tree(particles);
+        bh.compute_forces(particles);
+
+        // Update Position & Velocity
+        for (size_t i = 0; i < particles.size(); ++i) {
             particles[i].velocity.scale(0.95); // Drag
             Vector d_pos = particles[i].velocity;
             d_pos.scale(DT);
@@ -306,11 +375,11 @@ int main() {
     }
 
     // 2. Physics Simulation
-    std::cout << "[Physics] Simulating Social Gravity (N-Body)..." << std::endl;
+    std::cout << "[Physics] Simulating Social Gravity (Barnes-Hut)..." << std::endl;
 
     auto start = std::chrono::high_resolution_clock::now();
     for(int step=0; step<10; ++step) { // 10 steps for demo speed
-        social_graph.simulate_gravity_n2();
+        social_graph.simulate_gravity_bh();
         if (step % 2 == 0) std::cout << "  > Step " << step << " complete." << std::endl;
     }
     auto end = std::chrono::high_resolution_clock::now();
