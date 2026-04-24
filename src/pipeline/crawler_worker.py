@@ -1,6 +1,7 @@
+import requests
+from concurrent.futures import ThreadPoolExecutor, as_completed
 import multiprocessing
 from queue import Empty
-import time
 from src.aion_core.fetcher import Fetcher
 from src.aion_core.spam_detector import SpamDetector
 from src.aion_core.robots import RobotsVerifier
@@ -65,6 +66,15 @@ class CrawlerWorker(multiprocessing.Process):
             images=[{"url": i} for i in abs_imgs]
         )
 
+    def _fetch_image_content(self, url):
+        try:
+            r = requests.get(url, timeout=2)
+            if r.status_code == 200:
+                return r.content
+        except Exception:
+            pass
+        return None
+
     def process_url(self, url):
         if not self.robots.can_fetch(url):
             return
@@ -76,13 +86,23 @@ class CrawlerWorker(multiprocessing.Process):
                 doc = self.parse(html, url)
 
                 if self.config.get('crawl_images', False):
-                    for img in doc.images[:5]:
-                        try:
-                            r = requests.get(img['url'], timeout=2)
-                            if r.status_code == 200:
-                                img['data'] = r.content
-                        except:
-                            pass
+                    # Concurrent fetch using ThreadPoolExecutor
+                    target_images = doc.images[:5]  # Limit to 5 images per page to avoid death
+
+                    with ThreadPoolExecutor(max_workers=5) as executor:
+                        future_to_img = {
+                            executor.submit(self._fetch_image_content, img['url']): img
+                            for img in target_images
+                        }
+
+                        for future in as_completed(future_to_img):
+                            img = future_to_img[future]
+                            try:
+                                data = future.result()
+                                if data:
+                                    img['data'] = data
+                            except Exception:
+                                pass
 
                 score = self.spam_detector.check(doc)
                 doc.meta['spam_score'] = score
