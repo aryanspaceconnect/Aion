@@ -1,5 +1,5 @@
 #include <string>
-#include <map>
+#include <unordered_map>
 #include <vector>
 #include <algorithm>
 #include <iostream>
@@ -22,7 +22,7 @@ struct DataPacket {
 
 class TrustGravity {
 private:
-    std::map<std::string, double> domain_trust_map;
+    std::unordered_map<std::string, double> domain_trust_map;
 
 public:
     TrustGravity() {
@@ -36,8 +36,9 @@ public:
     // The Physics Engine: Calculates where data should physically settle
     void apply_gravity(DataPacket& packet) {
         // 1. Resolve Trust
-        if (domain_trust_map.count(packet.source)) {
-            packet.trust_score = domain_trust_map[packet.source];
+        auto it = domain_trust_map.find(packet.source);
+        if (it != domain_trust_map.end()) {
+            packet.trust_score = it->second;
         } else {
             // Default distrust for unknown
             packet.trust_score = 0.1;

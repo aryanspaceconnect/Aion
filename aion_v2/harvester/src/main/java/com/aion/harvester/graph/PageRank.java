@@ -28,8 +28,8 @@ public class PageRank {
     // Graph Structure
     // Using simple in-memory for prototype size.
     // In prod: FastUtil Int2ObjectOpenHashMap or Disk-based Graph (e.g. CSR format).
-    private final Map<Integer, int[]> outLinks = new ConcurrentHashMap<>();
-    private final Map<Integer, int[]> inLinks = new ConcurrentHashMap<>(); // Needed for Pull-based PR
+    private final Map<Integer, List<Integer>> outLinks = new ConcurrentHashMap<>();
+    private final Map<Integer, List<Integer>> inLinks = new ConcurrentHashMap<>(); // Needed for Pull-based PR
 
     public void addEdge(String source, String target) {
         int u = getId(source);
@@ -39,16 +39,10 @@ public class PageRank {
         // For Builder Mode simplicity, we assume single-threaded build or synchronized wrapper.
         synchronized(this) {
             // Add u -> v
-            int[] currentOut = outLinks.getOrDefault(u, new int[0]);
-            int[] newOut = Arrays.copyOf(currentOut, currentOut.length + 1);
-            newOut[currentOut.length] = v;
-            outLinks.put(u, newOut);
+            outLinks.computeIfAbsent(u, k -> new ArrayList<>()).add(v);
 
             // Add v <- u
-            int[] currentIn = inLinks.getOrDefault(v, new int[0]);
-            int[] newIn = Arrays.copyOf(currentIn, currentIn.length + 1);
-            newIn[currentIn.length] = u;
-            inLinks.put(v, newIn);
+            inLinks.computeIfAbsent(v, k -> new ArrayList<>()).add(u);
         }
     }
 
@@ -79,7 +73,7 @@ public class PageRank {
                 // Sum PR from incoming pages
                 if (inLinks.containsKey(i)) {
                     for (int incomingId : inLinks.get(i)) {
-                        int outDegree = outLinks.get(incomingId).length;
+                        int outDegree = outLinks.get(incomingId).size();
                         sum += ranks[incomingId] / outDegree;
                     }
                 }
@@ -126,7 +120,7 @@ public class PageRank {
             out.writeInt(outLinks.size());
             for (var entry : outLinks.entrySet()) {
                 out.writeInt(entry.getKey());
-                out.writeInt(entry.getValue().length);
+                out.writeInt(entry.getValue().size());
                 for (int target : entry.getValue()) {
                     out.writeInt(target);
                 }

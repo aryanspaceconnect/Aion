@@ -1,0 +1,14 @@
+<html>
+<body>
+    <h1>AION Key Management</h1>
+    <button onclick="generateKey()">Generate New API Key</button>
+    <div id="keys"></div>
+    <script>
+        function generateKey() {
+            // Stub
+            const key = "sk_live_" + Math.random().toString(36).substring(7);
+            document.getElementById('keys').innerHTML += `<div>${key} (Scope: search:read)</div>`;
+        }
+    </script>
+</body>
+</html>

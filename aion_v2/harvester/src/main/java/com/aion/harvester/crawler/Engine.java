@@ -7,8 +7,6 @@ import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.time.Duration;
-import java.util.Collections;
-import java.util.HashSet;
 import java.util.Set;
 import java.util.concurrent.*;
 import java.util.logging.Logger;
@@ -31,7 +29,7 @@ public class Engine {
 
     // State
     private final BlockingQueue<URI> frontier = new LinkedBlockingQueue<>();
-    private final Set<URI> visited = Collections.synchronizedSet(new HashSet<>());
+    private final Set<URI> visited = ConcurrentHashMap.newKeySet();
     private final ExecutorService executor;
     private final HttpClient client;
 

@@ -36,6 +36,12 @@ class Genotype:
             w_freshness=max(0.0, vec[4])
         )
 
+@dataclass
+class FeedbackStats:
+    """Pre-aggregated feedback statistics for O(1) fitness evaluation."""
+    pos_count: int = 0
+    neg_count: int = 0
+
 class EvolutionEngine:
     def __init__(self, population_size=20, sigma=0.1):
         self.pop_size = population_size
@@ -65,34 +71,36 @@ class EvolutionEngine:
                         pass
         return data
 
-    def evaluate_fitness(self, gene: Genotype, feedback: List[Dict]) -> float:
+    def preprocess_feedback(self, feedback: List[Dict]) -> FeedbackStats:
+        """
+        Aggregates feedback into O(1) statistics to optimize fitness evaluation.
+        Complexity: O(N)
+        """
+        stats = FeedbackStats()
+        for entry in feedback:
+            relevance = entry.get('RelevanceDelta', 0.0)
+            if relevance < 0:
+                stats.neg_count += 1
+            elif relevance > 0:
+                stats.pos_count += 1
+        return stats
+
+    def evaluate_fitness(self, gene: Genotype, stats: FeedbackStats) -> float:
         """
         Simulates how well a set of weights would have performed given the feedback.
-        Since we can't travel in time, we use 'Importance Sampling' or a simplified proxy.
-        Proxy: Minimize Distance to 'Ideal' scores implied by feedback.
+        Uses pre-aggregated statistics for O(1) evaluation.
         """
         loss = 0.0
 
-        for entry in feedback:
-            # Reconstruct what the score would have been (Simplified Model)
-            # Assume we have log data on TermFreq, DocLen, etc. (Not in this prototype log)
-            # For prototype: We just punish high weights if feedback says "Bad Results".
+        # Negative Feedback Contribution
+        # Original: loss += (gene.w_semantic * 0.5) + (gene.k1 * 0.1)
+        if stats.neg_count > 0:
+            loss += stats.neg_count * ((gene.w_semantic * 0.5) + (gene.k1 * 0.1))
 
-            relevance = entry.get('RelevanceDelta', 0.0)
-
-            if relevance < 0:
-                # User disliked result.
-                # If w_semantic is high, maybe it drifted too far?
-                loss += (gene.w_semantic * 0.5)
-
-                # Maybe BM25 parameters were too loose?
-                loss += (gene.k1 * 0.1)
-
-            elif relevance > 0:
-                # User liked result.
-                # Reward high weights? (Loss decreases)
-                loss -= (gene.w_semantic * 0.5)
-                loss -= (gene.w_trust * 0.5)
+        # Positive Feedback Contribution
+        # Original: loss -= (gene.w_semantic * 0.5) + (gene.w_trust * 0.5)
+        if stats.pos_count > 0:
+            loss -= stats.pos_count * ((gene.w_semantic * 0.5) + (gene.w_trust * 0.5))
 
         return -loss # Maximize Fitness
 
@@ -103,6 +111,9 @@ class EvolutionEngine:
             print("[CORTEX] No feedback data. Sleeping.")
             return
 
+        # Pre-process feedback once (O(N))
+        stats = self.preprocess_feedback(feedback)
+
         # 1. Generate Population (Mutation)
         base_vec = self.current_weights.to_vector()
         population = []
@@ -112,10 +123,10 @@ class EvolutionEngine:
             mutated = base_vec + noise
             population.append(Genotype.from_vector(mutated))
 
-        # 2. Evaluate
+        # 2. Evaluate (O(P))
         scores = []
         for gene in population:
-            scores.append(self.evaluate_fitness(gene, feedback))
+            scores.append(self.evaluate_fitness(gene, stats))
 
         # 3. Select (Top 20%)
         # Simple Truncation Selection

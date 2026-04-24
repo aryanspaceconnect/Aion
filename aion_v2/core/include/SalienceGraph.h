@@ -112,6 +112,8 @@ namespace attention {
 
             int iterations = 10;
             std::unordered_map<NodeID, double> next_inbound;
+            next_inbound.reserve(nodes_.size());
+
             for (int i = 0; i < iterations; ++i) {
                 // Snapshot current pressures to avoid order dependence
                 next_inbound.clear();

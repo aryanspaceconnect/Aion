@@ -5,6 +5,7 @@
 #include <random>
 #include <thread>
 #include <iomanip>
+#include <unordered_map>
 
 // Include Core Aion i5 Components
 #include "../../src/core/search/HolographicMemory.hpp"
@@ -29,6 +30,7 @@ class DreamCatcher {
     Scheduler::EntropicScheduler curiosity;
     Memory::QuantumAllocator allocator;
     int dream_counter = 0;
+    std::unordered_map<int, Dream> dream_store;
 
 public:
     DreamCatcher() : memory(10) {} // 10-dimensional space for demo
@@ -39,6 +41,7 @@ public:
         std::cout << "  dream <text> <weirdness_0_to_1> : Inject a thought" << std::endl;
         std::cout << "  process                         : Let the agent think (processes highest weirdness)" << std::endl;
         std::cout << "  recall <dream_id>               : Find similar dreams" << std::endl;
+        std::cout << "  recall_vec <v1>.. <v10>         : Recall by raw vector" << std::endl;
         std::cout << "  exit                            : Quit" << std::endl;
 
         std::string line;
@@ -82,8 +85,8 @@ private:
             int id = ++dream_counter;
             std::vector<double> vec = generate_embedding(full_text); // Mock embedding
 
-            // Store using Quantum Allocator (Simulated management)
-            // In a real app, we'd store the Dream object in allocated memory.
+            // Store persistently for recall
+            dream_store[id] = {id, full_text, vec, weirdness};
 
             std::cout << "Received Dream #" << id << " (Weirdness: " << weirdness << "). Queued." << std::endl;
 
@@ -104,14 +107,68 @@ private:
 
         } else if (cmd == "recall") {
             int id;
-            ss >> id;
-            // How to recall? We need the vector.
-            // In this simple CLI, we don't store the vector map for recall lookup.
-            // We only stored in HolographicMemory which maps Hash -> ID.
-            // It doesn't map ID -> Vector.
-            // Demo Limitation: We can't recall by ID unless we stored it elsewhere.
-            std::cout << "Error: Agent forgot the vector for #" << id << ". (Demo Limitation)" << std::endl;
-            std::cout << "But I can recall by raw vector match if you type 'recall_vec <v1> ... <v10>'" << std::endl;
+            if (!(ss >> id)) {
+                std::cout << "Error: Expected integer ID." << std::endl;
+                return;
+            }
+
+            if (dream_store.find(id) == dream_store.end()) {
+                std::cout << "Error: Dream #" << id << " not found in memory." << std::endl;
+                return;
+            }
+
+            const Dream& query = dream_store[id];
+            std::cout << "Recalling Dream #" << id << ": '" << query.text << "'" << std::endl;
+
+            std::vector<int> similar_ids = memory.recall(query.embedding);
+
+            // Filter out self
+            std::vector<int> others;
+            for(int sim_id : similar_ids) {
+                if(sim_id != id) others.push_back(sim_id);
+            }
+
+            if (others.empty()) {
+                std::cout << "  No other similar dreams found." << std::endl;
+            } else {
+                std::cout << "  Found " << others.size() << " similar dreams:" << std::endl;
+                for (int sim_id : others) {
+                    if (dream_store.count(sim_id)) {
+                        std::cout << "    - #" << sim_id << ": " << dream_store[sim_id].text << std::endl;
+                    }
+                }
+            }
+
+        } else if (cmd == "recall_vec") {
+            std::vector<double> query_vec;
+            double val;
+            bool valid = true;
+            for(int i=0; i<10; ++i) {
+                if (ss >> val) {
+                    query_vec.push_back(val);
+                } else {
+                    valid = false;
+                    break;
+                }
+            }
+
+            if (!valid) {
+                std::cout << "Error: Expected 10 vector components." << std::endl;
+            } else {
+                std::cout << "Recalling by Raw Vector..." << std::endl;
+                std::vector<int> similar_ids = memory.recall(query_vec);
+
+                if (similar_ids.empty()) {
+                    std::cout << "  No similar dreams found." << std::endl;
+                } else {
+                    std::cout << "  Found " << similar_ids.size() << " similar dreams:" << std::endl;
+                    for (int sim_id : similar_ids) {
+                        if (dream_store.count(sim_id)) {
+                            std::cout << "    - #" << sim_id << ": " << dream_store[sim_id].text << std::endl;
+                        }
+                    }
+                }
+            }
         }
     }
 
