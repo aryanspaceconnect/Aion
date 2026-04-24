@@ -8,6 +8,7 @@
 #include <shared_mutex>
 #include <fcntl.h>
 #include <unistd.h>
+#include <memory>
 #include "../scheduler/FluxScheduler.hpp"
 #include "DynamicLockManager.hpp"
 
@@ -40,7 +41,17 @@ class FluxBlockManager {
     DynamicLockManager lock_manager;
 
 public:
-    FluxBlockManager(const std::string& path) : base_path(path) {}
+    // Concurrency hint defaults to 1024 for high scalability
+    FluxBlockManager(const std::string& path, size_t concurrency_hint = 1024) : base_path(path) {
+        // Calculate next power of 2 for efficient bitwise masking
+        size_t size = 1;
+        while (size < concurrency_hint) {
+            size <<= 1;
+        }
+
+        region_locks = std::make_unique<RegionLock[]>(size);
+        lock_mask = size - 1;
+    }
 
     void write_page(int region, uint64_t page, const void* data, Scheduler::FluxScheduler* sched) {
         // 1. Write Ahead Log (Sync)
