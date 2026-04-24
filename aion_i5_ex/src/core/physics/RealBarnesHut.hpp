@@ -3,6 +3,7 @@
 #include <vector>
 #include <memory>
 #include <cmath>
+#include <iostream>
 #include "SemanticSpace.hpp"
 
 namespace SpaceConnect {
