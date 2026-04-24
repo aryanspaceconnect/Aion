@@ -1,5 +1,6 @@
 #include <vector>
 #include <string>
+#include <string_view>
 #include <mutex>
 #include <thread>
 #include <atomic>
@@ -34,24 +35,38 @@ namespace indexing {
         Indexer(AletheiaIndex& disk_index) : disk_index_(disk_index) {}
 
         void add_document(uint64_t doc_id, const std::string& content) {
-            // 1. Tokenize (Simplified)
-            std::vector<std::string> tokens;
-            size_t start = 0;
-            for (size_t i = 0; i < content.length(); ++i) {
-                if (content[i] == ' ') {
-                    if (i > start) tokens.push_back(content.substr(start, i - start));
-                    start = i + 1;
-                }
+            // 1. Tokenize (Zero-Copy, SIMD-Optimized)
+            std::vector<std::string_view> tokens;
+            // Heuristic: Average English word length is 5 chars + 1 space = 6.
+            // Reducing vector reallocations is critical for performance.
+            if (!content.empty()) {
+                tokens.reserve(content.length() / 6);
             }
-            if (start < content.length()) tokens.push_back(content.substr(start));
+
+            std::string_view content_view(content);
+            size_t start = 0;
+            // std::string_view::find typically utilizes SIMD (AVX/SSE) via memchr
+            size_t end = content_view.find(' ');
+
+            while (end != std::string_view::npos) {
+                if (end > start) {
+                    tokens.emplace_back(content_view.substr(start, end - start));
+                }
+                start = end + 1;
+                end = content_view.find(' ', start);
+            }
+
+            if (start < content_view.length()) {
+                tokens.emplace_back(content_view.substr(start));
+            }
 
             // 2. Insert to MemTable
             std::unique_lock<std::mutex> lock(mutex_);
             for (const auto& term : tokens) {
                 // mem_table_.get(term) -> append
                 // Need to fix AionMap API for non-pointer types or implement operator[] properly
-                // Placeholder logic:
-                // mem_table_[term].doc_ids.push_back(doc_id);
+                // Placeholder logic (requires string conversion from view):
+                // mem_table_[std::string(term)].doc_ids.push_back(doc_id);
                 // mem_size_ += term.length() + 8;
             }
 

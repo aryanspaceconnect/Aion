@@ -7,11 +7,11 @@ Commands:
   now                        : Get current timestamp
   exit                       : Quit
 
-> [Async] Written Page 1 at T=1769525466
+> [Async] Written Page 1 at T=1771145421
 
-> [Async] Written Page 1 at T=1769525466
+> [Async] Written Page 1 at T=1771145421
 
-> Current Server Time: 1769525466
+> Current Server Time: 1771145421
 
 > No data existed at that time.
 
@@ -24,6 +24,7 @@ Commands:
   dream <text> <weirdness_0_to_1> : Inject a thought
   process                         : Let the agent think (processes highest weirdness)
   recall <dream_id>               : Find similar dreams
+  recall_vec <v1>.. <v10>         : Recall by raw vector
   exit                            : Quit
 
 > Received Dream #1 (Weirdness: 0.2). Queued.

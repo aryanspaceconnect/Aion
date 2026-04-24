@@ -1,14 +1,27 @@
 #!/bin/bash
+# scripts/build_rust_modules.sh
+
 set -e
 
-echo "[AION BUILD] Creating virtual environment..."
-python3 -m venv .venv
-source .venv/bin/activate
+echo "Building Rust modules..."
 
-echo "[AION BUILD] Installing dependencies..."
-pip install maturin
+# Install maturin if needed
+if ! command -v maturin &> /dev/null; then
+    echo "Installing maturin..."
+    pip install maturin
+fi
 
-echo "[AION BUILD] Building Rust modules..."
-cd rust_gateway
-maturin develop
-echo "[AION BUILD] Success."
+cd src/rust_fetcher
+
+# Clean previous builds to avoid installing old wheels
+rm -rf target/wheels
+
+# Build release wheel
+# This creates target/wheels/ inside src/rust_fetcher/
+maturin build --release
+
+# Install the wheel into the current Python environment (system or venv)
+# The glob handles version changes automatically
+pip install target/wheels/*.whl --force-reinstall
+
+echo "Rust fetcher built and installed!"
