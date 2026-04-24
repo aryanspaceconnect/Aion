@@ -1,0 +1,20 @@
+[
+  {
+    "component": "Orchestrator",
+    "issue": "Synchronous Blocking Loop",
+    "severity": "High",
+    "remediation": "Implement asyncio.Queue for producer-consumer pattern between Fetcher and Indexer."
+  },
+  {
+    "component": "Indexer",
+    "issue": "SQLite Concurrency",
+    "severity": "Medium",
+    "remediation": "Switch to PostgreSQL or enable WAL mode explicitly in SQLite connection."
+  },
+  {
+    "component": "Security",
+    "issue": "No Input Sanitization on Search",
+    "severity": "Critical",
+    "remediation": "Add input validation in API layer."
+  }
+]

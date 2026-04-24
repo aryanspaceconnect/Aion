@@ -60,6 +60,12 @@ public:
         std::cout << "[ImmuneSystem] Antibody created for: " << source << std::endl;
     }
 
+    // Manual cleanup trigger for benchmarks/testing
+    void eradicate(const std::string& node) {
+        std::lock_guard<std::mutex> lock(data_mutex);
+        devour(node);
+    }
+
 private:
     void hunt_loop() {
         while (hunting) {
@@ -79,11 +85,15 @@ private:
 
     void devour(const std::string& node) {
         std::cout << "[Leukocyte] Devouring node: " << node << std::endl;
-        // Recursive deletion logic
-        for (const auto& child : lineage_graph[node]) {
-            devour(child);
+
+        // Recursive deletion logic with map lookup optimization
+        auto it = lineage_graph.find(node);
+        if (it != lineage_graph.end()) {
+            for (const auto& child : it->second) {
+                devour(child);
+            }
+            lineage_graph.erase(it);
         }
-        lineage_graph.erase(node);
     }
 };
 

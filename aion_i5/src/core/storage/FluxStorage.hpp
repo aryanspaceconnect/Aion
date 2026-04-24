@@ -10,6 +10,7 @@
 #include <unistd.h>
 #include <memory>
 #include "../scheduler/FluxScheduler.hpp"
+#include "DynamicLockManager.hpp"
 
 namespace Aion {
 namespace I5 {
@@ -36,15 +37,8 @@ public:
 class FluxBlockManager {
     std::string base_path;
     FluxWAL wal;
-
-    // Cache-aligned lock to prevent false sharing
-    struct alignas(64) RegionLock {
-        std::mutex m;
-    };
-
-    // Dynamic array of locks
-    std::unique_ptr<RegionLock[]> region_locks;
-    size_t lock_mask;
+    // Dynamic Region Locking
+    DynamicLockManager lock_manager;
 
 public:
     // Concurrency hint defaults to 1024 for high scalability
@@ -65,9 +59,8 @@ public:
 
         // 2. Async Disk Write
         sched->async_io([this, region, page, data](){
-            // Lock specific region using bitwise mask
-            size_t idx = static_cast<size_t>(region) & lock_mask;
-            std::lock_guard<std::mutex> lock(region_locks[idx].m);
+            // Lock specific region dynamically
+            auto region_lock = lock_manager.acquire(region);
 
             std::string file = base_path + "/region_" + std::to_string(region) + ".bin";
             int fd = open(file.c_str(), O_WRONLY | O_CREAT, 0666);

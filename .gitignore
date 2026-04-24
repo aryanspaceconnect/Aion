@@ -3,4 +3,28 @@
 *.log
 *.dat
 i5_gauntlet
-test_output.txt
+i7_bench
+twitter_sim_v2
+dream_catcher
+chronos_cli
+i5_intro
+delete/
+# Ignore virtual environments
+.venv/
+venv/
+ENV/
+
+# Ignore Rust build artifacts
+target/
+**/*.rs.bk
+
+# Ignore Python cache
+__pycache__/
+*.pyc
+
+# Ignore Sim Web logs
+*.log
+*.pid
+
+# Ignore Data
+data/

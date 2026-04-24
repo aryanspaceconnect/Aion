@@ -1,0 +1,10 @@
+profile_name: prod
+components:
+  fetcher:
+    type: rust_native
+    concurrency: 1000
+  indexer:
+    type: milvus_postgres
+  storage:
+    type: s3
+    bucket: aion-data

@@ -1,0 +1,41 @@
+name: AION v3 Master CI
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+
+jobs:
+  test-dev-profile:
+    runs-on: ubuntu-latest
+    steps:
+    - uses: actions/checkout@v3
+
+    - name: Set up Python
+      uses: actions/setup-python@v4
+      with:
+        python-version: '3.12'
+
+    - name: Set up Rust
+      uses: actions-rs/toolchain@v1
+      with:
+        toolchain: stable
+        override: true
+
+    - name: Install Dependencies
+      run: |
+        pip install -r requirements.txt
+        pip install maturin
+
+    - name: Build Rust Fetcher
+      run: |
+        source .venv/bin/activate || true
+        ./scripts/build_rust_modules.sh
+
+    - name: Run Self-Critique & Tests
+      run: |
+        ./scripts/run_dev_pipeline.sh
+
+    - name: Verify Acceptance Report
+      run: |
+        ls -l acceptance_report/final_report.md
